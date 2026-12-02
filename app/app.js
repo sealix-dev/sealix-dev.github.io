@@ -1,144 +1,236 @@
-// The app: sign in with a wallet, start sealed runs, reopen past runs, check every receipt.
+// The Sealix app: sign in with a wallet, start sealed runs, reopen runs, check receipts, use agent templates,
+// make API keys for your own agents, and watch the enclave, the GPU network and the model catalog live.
 import { x25519, ed25519 } from "https://cdn.jsdelivr.net/npm/@noble/curves@1.4.0/ed25519/+esm";
 import * as A from "../aci.js";
 
 const API = document.documentElement.dataset.api || "";
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
 const noble = { x25519, ed25519 };
+const short = (a, x = 6, y = 4) => (a ? String(a).slice(0, x) + "…" + String(a).slice(-y) : "");
+const mname = (id) => String(id || "").split("/").pop();
+const when = (s) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
-const KINDS = {
-  review: { name: "Code review", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
-  audit: { name: "Contract audit", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
-  doc: { name: "Document brief", sys: "You are an analyst working inside a sealed enclave. Read the document you are given and return: a five-line summary, the key numbers, the risks or red flags, and open questions. Quote exact figures." },
-  ask: { name: "Anything", sys: "You are a helpful assistant working inside a sealed enclave. Nobody but the user can read this conversation. Answer clearly." },
+const MODELS = [["z-ai/glm-5.3", "GLM 5.3 · strongest"], ["qwen/qwen3.8-27b", "Qwen 3.8 27B · fast"], ["deepseek/deepseek-v4-flash-0731", "DeepSeek V4 Flash · long files"]];
+const TEMPLATES = {
+  review: { name: "Code review", tag: "code", model: "z-ai/glm-5.3", desc: "Bugs first, then risks, then small fixes.", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
+  audit: { name: "Contract audit", tag: "solidity", model: "z-ai/glm-5.3", desc: "Findings by severity, each with an exploit path and a fix.", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
+  doc: { name: "Document brief", tag: "docs", model: "deepseek/deepseek-v4-flash-0731", desc: "Summary, key numbers, red flags, open questions.", sys: "You are an analyst working inside a sealed enclave. Read the document you are given and return: a five-line summary, the key numbers, the risks or red flags, and open questions. Quote exact figures." },
+  pitch: { name: "Pitch review", tag: "founders", model: "z-ai/glm-5.3", desc: "How an investor would read your deck, and what to fix.", sys: "You are an experienced investor working inside a sealed enclave. Read the pitch or deck text you are given. Say what is strong, what an investor will doubt, which numbers are missing, and the five changes that matter most." },
+  tokenomics: { name: "Tokenomics check", tag: "crypto", model: "z-ai/glm-5.3", desc: "Supply, unlocks and fees, checked for traps.", sys: "You are a token-design reviewer working inside a sealed enclave. Review the tokenomics you are given: supply, allocations, vesting and unlocks, fees and taxes, and who can change what. Point out sell pressure, hidden control and anything that would worry a buyer." },
+  hr: { name: "People data", tag: "hr", model: "qwen/qwen3.8-27b", desc: "Salary bands, reviews or survey answers, summarised privately.", sys: "You are a people-analytics assistant working inside a sealed enclave. Summarise the HR data you are given: patterns, outliers and fairness concerns. Never repeat personal identifiers in your answer." },
+  incident: { name: "Incident notes", tag: "security", model: "qwen/qwen3.8-27b", desc: "Logs or notes turned into a timeline and next steps.", sys: "You are an incident responder working inside a sealed enclave. From the logs or notes you are given, build a timeline, the likely root cause, what was exposed, and the next steps in order." },
+  ask: { name: "Anything", tag: "general", model: "qwen/qwen3.8-27b", desc: "A private question nobody else will see.", sys: "You are a helpful assistant working inside a sealed enclave. Nobody but the user can read this conversation. Answer clearly." },
 };
+const VIEWS = [
+  ["Work", [["dash", "Dashboard"], ["new", "New run"], ["runs", "My runs"], ["receipts", "Receipts"]]],
+  ["Agents", [["templates", "Templates"], ["keys", "API keys"]]],
+  ["Trust", [["enclave", "Enclave"], ["gpus", "GPU network"], ["models", "Models"]]],
+  ["Token", [["holder", "Holder pass"]]],
+];
 
-let S = { token: ls.get("cl.token"), wallet: ls.get("cl.wallet"), att: null, kind: "review" };
+let S = { token: ls.get("cl.token"), wallet: ls.get("cl.wallet"), att: null, checks: [], kind: "review", me: null, proofs: [], sessions: null, models: null };
 
-const keyFor = (w) => {
-  let k = ls.get("cl.ck." + w);
-  if (!k) { k = A.hex(x25519.utils.randomPrivateKey()); ls.set("cl.ck." + w, k); }
-  return A.unhex(k);
-};
-const api = async (path, init = {}) => {
-  const r = await fetch(API + path, { ...init, headers: { ...(init.headers || {}), ...(S.token ? { authorization: "Bearer " + S.token } : {}) } });
-  return r;
-};
-const short = (a) => a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
-
-function show(view) {
-  document.querySelectorAll("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== view));
-  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.go === view));
+const keyFor = (w) => { let k = ls.get("cl.ck." + w); if (!k) { k = A.hex(x25519.utils.randomPrivateKey()); ls.set("cl.ck." + w, k); } return A.unhex(k); };
+const api = (path, init = {}) => fetch(API + path, { ...init, headers: { ...(init.headers || {}), ...(S.token ? { authorization: "Bearer " + S.token } : {}) } });
+const snap = () => globalThis.CL_SNAPSHOT || {};
+async function sessions() { if (S.sessions) return S.sessions; try { S.sessions = ((await (await fetch(A.ENCLAVE + "/aci/sessions")).json()).sessions || []).filter((s) => s.claims); } catch { S.sessions = snap().sessions || []; } return S.sessions; }
+async function models() { if (S.models) return S.models; try { S.models = (await (await fetch(A.ENCLAVE + "/models")).json()).data || []; } catch { S.models = snap().models || []; } return S.models; }
+async function proof(fresh) {
+  if (S.att && !fresh) return S.att;
+  const t0 = performance.now(); S.att = await A.fetchAttestation(); S.checks = await A.checkAttestation(S.att);
+  S.proofs.unshift({ at: Date.now(), ms: Math.round(performance.now() - t0), nonce: S.att.nonce, ok: S.checks.every((c) => c.ok !== false) });
+  return S.att;
 }
+const needSign = (what) => `<div class="empty">Sign in with your wallet to see ${what}. Signing is free and moves no funds.</div>`;
+const checksHtml = (cs) => cs.map((c) => `<li class="done ${c.ok === null ? "info" : c.ok ? "ok" : "bad"}"><span class="ic">${c.ok === null ? "·" : c.ok ? "✓" : "✗"}</span><div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></li>`).join("");
+function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click(); }
+async function copy(text, el) { try { await navigator.clipboard.writeText(text); el.textContent = "Copied"; } catch { el.textContent = "Select and copy"; } setTimeout(() => (el.textContent = el.dataset.l || "Copy"), 1400); }
 
+// ---------- shell ----------
+function show(v) {
+  if (!$("v-" + v)) v = "dash";
+  document.querySelectorAll(".appview").forEach((el) => (el.hidden = el.id !== "v-" + v));
+  document.querySelectorAll(".side button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  ls.set("cl.view", v);
+  ({ dash, runs: loadRuns, receipts, templates, keys, enclave, gpus, models: modelsView, holder })[v]?.();
+}
 async function refreshMe() {
   if (!S.token) return renderSignedOut();
-  const r = await api("/v1/me");
-  if (r.status === 401) { signOut(); return; }
-  const me = await r.json();
-  $("who").innerHTML = `<b>${short(me.wallet)}</b> · ${me.runs_left} of ${me.daily_free_runs} free runs left today`;
-  $("acctWallet").textContent = me.wallet;
-  $("acctRuns").textContent = `${me.runs_today} used, ${me.runs_left} left (resets 00:00 UTC)`;
+  const r = await api("/v1/me").catch(() => null);
+  if (!r || r.status === 401) { signOut(); return; }
+  S.me = await r.json();
+  $("who").innerHTML = `<b>${short(S.me.wallet)}</b><span>${S.me.runs_left} of ${S.me.daily_free_runs} runs left today</span>`;
   document.body.classList.add("signed");
 }
-function renderSignedOut() { document.body.classList.remove("signed"); $("who").textContent = "not signed in"; }
-function signOut() { S.token = null; S.wallet = null; ls.del("cl.token"); ls.del("cl.wallet"); renderSignedOut(); show("new"); }
-
+function renderSignedOut() { document.body.classList.remove("signed"); S.me = null; $("who").innerHTML = "<span>not signed in</span>"; }
+function signOut() { S.token = null; S.wallet = null; ls.del("cl.token"); ls.del("cl.wallet"); renderSignedOut(); show("dash"); }
 async function signIn() {
-  const btn = $("signBtn"), note = $("signNote");
-  if (!API) { note.textContent = "The run gateway connects at launch. Everything else on this site works today."; return; }
-  if (!window.ethereum) { note.textContent = "No wallet found in this browser. Open the site with a wallet extension installed."; return; }
+  const note = $("signNote");
+  if (!API) { note.textContent = "Runs connect at launch. Templates, Enclave, GPU network and Models work now."; return; }
+  if (!window.ethereum) { note.textContent = "No wallet found in this browser. Install a wallet extension and reload."; return; }
   try {
-    btn.disabled = true; note.textContent = "Choose a wallet…";
+    note.textContent = "Choose a wallet…";
     const [w] = await window.ethereum.request({ method: "eth_requestAccounts" });
     const m = await (await fetch(`${API}/v1/auth/message?wallet=${w}&origin=${encodeURIComponent(location.origin)}`)).json();
     note.textContent = "Sign the message in your wallet. It is free and sends no transaction.";
-    const sig = await window.ethereum.request({ method: "personal_sign", params: [A.hex(new TextEncoder().encode(m.message)).replace(/^/, "0x"), w] });
+    const sig = await window.ethereum.request({ method: "personal_sign", params: ["0x" + A.hex(new TextEncoder().encode(m.message)), w] });
     const r = await fetch(API + "/v1/auth", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet: w, issued: m.issued, signature: sig, origin: location.origin }) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error?.message || "sign in failed");
+    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || "sign in failed");
     S.token = j.token; S.wallet = j.wallet; ls.set("cl.token", j.token); ls.set("cl.wallet", j.wallet);
-    note.textContent = ""; await refreshMe();
-  } catch (e) { note.textContent = e.message || String(e); } finally { btn.disabled = false; }
+    note.textContent = ""; await refreshMe(); show(ls.get("cl.view") || "dash");
+  } catch (e) { note.textContent = e.message || String(e); }
 }
 
-// ---- new run ----
+// ---------- dashboard ----------
+async function dash() {
+  const el = $("dashBody");
+  const tiles = [
+    ["Runs left today", S.me ? `${S.me.runs_left} / ${S.me.daily_free_runs}` : "sign in"],
+    ["Runs today", S.me ? S.me.runs_today : "–"],
+    ["Enclave", "checking…"],
+    ["Verified GPUs", "…"],
+  ];
+  const draw = () => (el.querySelector(".dtiles").innerHTML = tiles.map(([k, v]) => `<div class="dt"><em>${esc(k)}</em><b>${esc(v)}</b></div>`).join(""));
+  el.innerHTML = `<div class="dtiles"></div><div class="two" style="margin-top:20px"><div class="panel"><div class="ph"><span>Latest runs</span><span class="copy" data-go="runs">all runs →</span></div><div id="dRuns">${S.token ? '<div class="empty">Loading…</div>' : needSign("your runs")}</div></div><div class="panel"><div class="ph"><span>Start from a template</span><span class="copy" data-go="templates">all templates →</span></div><div class="tmini">${Object.entries(TEMPLATES).slice(0, 4).map(([k, t]) => `<button data-use="${k}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></button>`).join("")}</div></div></div>`;
+  draw(); wire(el);
+  proof().then(() => { const p = S.checks.filter((c) => c.ok).length, t = S.checks.filter((c) => c.ok !== null).length; tiles[2][1] = `${p}/${t} checks passed`; draw(); }).catch(() => { tiles[2][1] = "not reachable"; draw(); });
+  sessions().then((ss) => { tiles[3][1] = ss.length + " sessions"; draw(); });
+  if (S.token) { try { const j = await (await api("/v1/runs")).json(); $("dRuns").innerHTML = j.runs?.length ? j.runs.slice(0, 5).map(runRow).join("") : '<div class="empty">No runs yet.</div>'; wire($("dRuns")); } catch { $("dRuns").innerHTML = '<div class="empty">Could not load runs.</div>'; } }
+}
+const runRow = (r) => `<button class="runrow" data-open="${esc(r.id)}"><span class="mono">${when(r.at)}</span><span>${esc(mname(r.model))}</span><span class="mono">${esc(r.receipt_id || "no receipt")}</span><span class="go">Open →</span></button>`;
+
+// ---------- new run ----------
 const STEPS = ["Checking the enclave's proof", "Sealing your task in this tab", "The agent is working inside the enclave", "Opening the sealed answer", "Checking the enclave's receipt"];
-function steps(i, bad) {
-  $("steps").innerHTML = STEPS.map((s, k) => `<li class="done ${k < i ? "ok" : k === i ? (bad ? "bad" : "info") : ""}" style="opacity:${k <= i ? 1 : 0.35}"><span class="ic">${k < i ? "✓" : k === i ? (bad ? "✗" : "…") : ""}</span><div><b>${s}</b></div></li>`).join("");
+function steps(i, bad) { $("steps").innerHTML = STEPS.map((s, k) => `<li class="done ${k < i ? "ok" : k === i ? (bad ? "bad" : "info") : ""}" style="opacity:${k <= i ? 1 : 0.35}"><span class="ic">${k < i ? "✓" : k === i ? (bad ? "✗" : "…") : ""}</span><div><b>${s}</b></div></li>`).join(""); }
+function pickKind(k) {
+  S.kind = k; const t = TEMPLATES[k];
+  document.querySelectorAll(".kind").forEach((x) => x.classList.toggle("on", x.dataset.k === k));
+  $("model").value = t.model; $("tplName").textContent = t.name;
 }
-function renderChecks(el, cs) { el.innerHTML = cs.map((c) => `<li class="done ${c.ok ? "ok" : "bad"}"><span class="ic">${c.ok ? "✓" : "✗"}</span><div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></li>`).join(""); }
-
 async function startRun() {
-  if (!S.token) { show("new"); $("signNote").textContent = "Sign in with your wallet to start a run."; $("signBtn").focus(); return; }
-  const task = $("task").value.trim();
-  if (!task) { $("task").focus(); return; }
-  const file = $("fileText").value;
-  const content = file ? `${task}\n\n----- attached: ${$("fileName").textContent} -----\n${file}` : task;
-  const model = $("model").value, kind = KINDS[S.kind];
+  if (!S.token) { $("signNote").textContent = API ? "Sign in with your wallet to start a run." : "Runs connect at launch. Templates, Enclave, GPU network and Models work now."; return; }
+  const task = $("task").value.trim(); if (!task) { $("task").focus(); return; }
+  const file = $("fileText").value, content = file ? `${task}\n\n----- attached: ${$("fileName").textContent} -----\n${file}` : task;
+  const model = $("model").value, kind = TEMPLATES[S.kind];
   $("runBtn").disabled = true; $("result").hidden = false; $("answer").textContent = ""; $("rcChecks").innerHTML = "";
   let i = 0;
   try {
-    steps(i);
-    S.att = await A.fetchAttestation();
-    const cs = await A.checkAttestation(S.att);
-    if (cs.some((c) => c.ok === false)) throw new Error("the enclave's proof did not pass, nothing was sent");
+    steps(i); await proof(true);
+    if (S.checks.some((c) => c.ok === false)) throw new Error("the enclave's proof did not pass, nothing was sent");
     steps(++i);
     const priv = keyFor(S.wallet), pub = x25519.getPublicKey(priv);
     const run = await A.buildRun(noble, S.att.report, pub, { model, messages: [{ role: "system", content: kind.sys }, { role: "user", content }], max_tokens: 3000 });
     steps(++i);
-    const r = await api("/v1/run", { method: "POST", headers: run.headers, body: run.wire });
-    const text = await r.text();
+    const r = await api("/v1/run", { method: "POST", headers: run.headers, body: run.wire }), text = await r.text();
     if (!r.ok) { let m = text; try { m = JSON.parse(text).error.message; } catch {} throw new Error(m); }
     steps(++i);
-    const ans = await A.openAnswer(noble, priv, text, run.ctx);
-    $("answer").textContent = ans.content || "(empty answer)";
+    $("answer").textContent = (await A.openAnswer(noble, priv, text, run.ctx)).content || "(empty answer)";
     steps(++i);
-    const id = r.headers.get("x-run-id");
-    const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
-    renderChecks($("rcChecks"), await A.checkReceipt(noble, rc, S.att.report, run.plainBody, text));
+    const id = r.headers.get("x-run-id"), rc = await (await api(`/v1/runs/${id}/receipt`)).json();
+    $("rcChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, run.plainBody, text));
     $("rcDl").onclick = () => download(`receipt-${id}.json`, JSON.stringify(rc, null, 2));
-    steps(STEPS.length);
-    refreshMe();
+    steps(STEPS.length); refreshMe();
   } catch (e) { steps(i, true); $("answer").textContent = "Stopped: " + (e.message || e); }
   finally { $("runBtn").disabled = false; }
 }
 
-function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click(); }
-
-// ---- history ----
+// ---------- runs + receipts ----------
 async function loadRuns() {
-  const el = $("runs");
-  if (!S.token) { el.innerHTML = `<div class="empty">Sign in to see your runs.</div>`; return; }
-  el.innerHTML = `<div class="empty">Loading…</div>`;
-  const j = await (await api("/v1/runs")).json();
-  if (!j.runs?.length) { el.innerHTML = `<div class="empty">No runs yet. Your first one is on the New run tab.</div>`; return; }
-  el.innerHTML = j.runs.map((r) => `<button class="runrow" data-id="${esc(r.id)}"><span class="mono">${new Date(r.at * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC</span><span>${esc(r.model)}</span><span class="mono">${esc(r.receipt_id || "no receipt")}</span><span class="go">Open →</span></button>`).join("");
-  el.querySelectorAll(".runrow").forEach((b) => (b.onclick = () => openRun(b.dataset.id)));
+  const el = $("runs"); if (!S.token) { el.innerHTML = needSign("your runs"); return; }
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  try { const j = await (await api("/v1/runs")).json(); el.innerHTML = j.runs?.length ? j.runs.map(runRow).join("") : '<div class="empty">No runs yet. Start one from New run or a template.</div>'; wire(el); } catch { el.innerHTML = '<div class="empty">Could not load runs.</div>'; }
 }
 async function openRun(id) {
-  const box = $("runView"); box.hidden = false; $("rvAnswer").textContent = "Opening in this tab…"; $("rvChecks").innerHTML = "";
+  show("runs"); const box = $("runView"); box.hidden = false; $("rvAnswer").textContent = "Opening in this tab…"; $("rvChecks").innerHTML = "";
   try {
-    const rec = await (await api("/v1/runs/" + id)).json();
-    const priv = keyFor(S.wallet);
+    const rec = await (await api("/v1/runs/" + id)).json(), priv = keyFor(S.wallet);
     if (rec.ctx.client_pub !== A.hex(x25519.getPublicKey(priv))) throw new Error("this run was sealed to a key from another browser. Only that browser can open it.");
-    const ctx = { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts };
-    const ans = await A.openAnswer(noble, priv, rec.response, ctx);
-    $("rvAnswer").textContent = ans.content;
-    S.att ||= await A.fetchAttestation();
-    const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
-    renderChecks($("rvChecks"), await A.checkReceipt(noble, rc, S.att.report, null, rec.response));
+    $("rvAnswer").textContent = (await A.openAnswer(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts })).content;
+    await proof(); const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
+    $("rvChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response));
   } catch (e) { $("rvAnswer").textContent = "Could not open: " + (e.message || e); }
 }
+async function receipts() {
+  const el = $("rcList"); if (!S.token) { el.innerHTML = needSign("your receipts"); return; }
+  el.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const j = await (await api("/v1/runs")).json(), rs = (j.runs || []).filter((r) => r.receipt_id);
+    if (!rs.length) { el.innerHTML = '<div class="empty">No receipts yet. Every finished run adds one here.</div>'; return; }
+    el.innerHTML = rs.map((r) => `<div class="rcrow"><span class="mono">${esc(r.receipt_id)}</span><span>${esc(mname(r.model))}</span><span class="mono">${when(r.at)}</span><span><button class="btn sm" data-check="${esc(r.id)}">Check</button> <button class="btn sm" data-dl="${esc(r.id)}">Download</button></span><ul class="checks" id="rc-${esc(r.id)}"></ul></div>`).join("");
+    el.querySelectorAll("[data-check]").forEach((b) => (b.onclick = async () => { const id = b.dataset.check, out = $("rc-" + id); out.innerHTML = '<li class="done info"><span class="ic">…</span><div><b>Checking</b></div></li>'; const [rc, rec] = await Promise.all([api(`/v1/runs/${id}/receipt`).then((r) => r.json()), api("/v1/runs/" + id).then((r) => r.json())]); await proof(); out.innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response)); }));
+    el.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const rc = await (await api(`/v1/runs/${b.dataset.dl}/receipt`)).json(); download(`receipt-${b.dataset.dl}.json`, JSON.stringify(rc, null, 2)); }));
+  } catch { el.innerHTML = '<div class="empty">Could not load receipts.</div>'; }
+}
 
+// ---------- templates ----------
+function templates() {
+  $("tplGrid").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<div class="tpl"><div class="th"><span>${esc(t.tag)}</span><em>${esc(mname(t.model))}</em></div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><details><summary>Instructions the agent gets</summary><p class="note">${esc(t.sys)}</p></details><button class="btn p sm" data-use="${k}">Use this agent</button></div>`).join("");
+  wire($("tplGrid"));
+}
+
+// ---------- api keys ----------
+async function keys() {
+  const el = $("keyList"), mk = $("keyMake");
+  if (!S.token) { el.innerHTML = needSign("your keys"); mk.hidden = true; return; }
+  mk.hidden = false; el.innerHTML = '<div class="empty">Loading…</div>';
+  try {
+    const j = await (await api("/v1/keys")).json();
+    el.innerHTML = j.keys?.length ? j.keys.map((k) => `<div class="krow"><b>${esc(k.name)}</b><span class="mono">${esc(k.hint)}</span><span class="mono">${when(k.at)}</span><button class="btn sm" data-del="${esc(k.id)}">Delete</button></div>`).join("") : '<div class="empty">No keys yet.</div>';
+    el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Click again to delete"; return; } await api("/v1/keys/" + b.dataset.del, { method: "DELETE" }); keys(); }));
+  } catch { el.innerHTML = '<div class="empty">Could not load keys.</div>'; }
+}
+async function makeKey() {
+  const name = $("keyName").value.trim() || "agent";
+  const r = await api("/v1/keys", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }), j = await r.json();
+  if (!r.ok) { $("keyNew").innerHTML = `<p class="note" style="color:var(--bad)">${esc(j.error?.message || "could not create the key")}</p>`; return; }
+  $("keyNew").innerHTML = `<div class="keyshow"><span class="mono" id="newKey">${esc(j.key)}</span><button class="btn sm" id="cpKey" data-l="Copy">Copy</button></div><p class="note">Copy it now. Sealix keeps only a hash, so this key is never shown again.</p>`;
+  $("cpKey").onclick = () => copy(j.key, $("cpKey")); $("keyName").value = ""; keys();
+}
+
+// ---------- trust views ----------
+async function enclave(fresh) {
+  const el = $("encChecks"); el.innerHTML = '<li class="done info"><span class="ic">…</span><div><b>Asking the enclave for a fresh proof</b></div></li>';
+  try {
+    await proof(fresh); el.innerHTML = checksHtml(S.checks);
+    $("encProofs").innerHTML = S.proofs.map((p) => `<div class="krow"><span class="mono">${new Date(p.at).toISOString().slice(11, 19)} UTC</span><span class="mono">${short(p.nonce, 10, 6)}</span><span class="mono">${p.ms} ms</span><b style="color:${p.ok ? "var(--ok)" : "var(--bad)"}">${p.ok ? "fresh" : "failed"}</b></div>`).join("");
+    const ks = S.att.report.attestation.workload_keyset;
+    $("encKeys").innerHTML = [...ks.e2ee_public_keys.map((k) => ["seal key", k.algo, k.public_key]), ...ks.receipt_signing_keys.map((k) => ["receipt key", k.algo, k.public_key])].map(([r, a, k]) => `<div class="krow"><b>${r}</b><span class="mono">${esc(a)}</span><span class="mono">${short(k, 14, 6)}</span></div>`).join("");
+  } catch (e) { el.innerHTML = `<li class="done bad"><span class="ic">✗</span><div><b>The enclave did not answer</b><small>${esc(e.message)}</small></div></li>`; }
+}
+async function gpus() {
+  const ss = await sessions(), f = $("gpuArch").value, q = $("gpuQ").value.toLowerCase();
+  const ex = (s) => s.claims.extra || {}, att = (s) => s.claims.gpu_attested && s.claims.gpu_attested.status !== "unknown";
+  const list = ss.filter((s) => (!f || ex(s).gpu_arch === f) && (!q || String(ex(s).canonical_model_id || s.upstream_name).toLowerCase().includes(q)));
+  $("gpuSum").innerHTML = [["sessions", ss.length], ["blackwell", ss.filter((s) => ex(s).gpu_arch === "BLACKWELL").length], ["hopper", ss.filter((s) => ex(s).gpu_arch === "HOPPER").length], ["gpu attested", ss.filter(att).length + "/" + ss.length]].map(([k, v]) => `<div class="dt"><em>${k}</em><b>${v}</b></div>`).join("");
+  $("gpuGrid").innerHTML = list.map((s) => `<div class="gs"><b>${esc(mname(ex(s).canonical_model_id || s.upstream_name))}</b><span>${esc((ex(s).gpu_arch || "gpu").toLowerCase())} · ${ex(s).num_gpus || 1} gpu</span><span class="ok"><em class="dot"></em>${att(s) ? "gpu attested" : "tee attested"}</span><i>${esc(String(s.verifier_id || "").split("/").slice(-2, -1)[0] || "")} · ${esc(String(s.session_id || "").slice(0, 8))}…</i></div>`).join("") || '<div class="empty">No session matches.</div>';
+}
+async function modelsView() {
+  const ms = await models(), q = $("mQ").value.toLowerCase(), price = (v) => (+v > 0 ? "$" + (+v * 1e6).toFixed(2) : "–");
+  const list = ms.filter((m) => !q || m.id.toLowerCase().includes(q)).sort((a, b) => (+a.pricing?.completion || 9) - (+b.pricing?.completion || 9));
+  $("mTable").innerHTML = `<table class="mt"><thead><tr><th>Model</th><th>In</th><th>Out</th><th>$ in / 1M</th><th>$ out / 1M</th><th>Context</th><th>TEE</th></tr></thead><tbody>${list.map((m) => `<tr><td>${esc(m.id)}</td><td>${esc((m.input_modalities || []).join(", "))}</td><td>${esc((m.output_modalities || []).join(", "))}</td><td>${price(m.pricing?.prompt)}</td><td>${price(m.pricing?.completion)}</td><td>${(m.context_length || 0).toLocaleString()}</td><td>${m.is_tee ? "yes" : "no"}</td></tr>`).join("")}</tbody></table>`;
+  $("mCount").textContent = `${list.length} of ${ms.length} models`;
+}
+function holder() {}
+
+// ---------- wiring ----------
+function wire(root) {
+  root.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => show(b.dataset.go)));
+  root.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => { show("new"); pickKind(b.dataset.use); $("task").focus(); }));
+  root.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openRun(b.dataset.open)));
+}
 export function initApp() {
-document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => { show(b.dataset.go); if (b.dataset.go === "runs") loadRuns(); }));
-document.querySelectorAll(".kind").forEach((b) => (b.onclick = () => { S.kind = b.dataset.k; document.querySelectorAll(".kind").forEach((x) => x.classList.toggle("on", x === b)); }));
-$("signBtn").onclick = signIn; $("outBtn").onclick = signOut; $("runBtn").onclick = startRun;
-$("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 400000) { $("fileName").textContent = "file too big (max 400 KB of text)"; return; } $("fileText").value = await f.text(); $("fileName").textContent = f.name; };
-$("gw").textContent = API ? API.replace(/^https?:\/\//, "") : "connects at launch";
-show("new"); refreshMe();
+  $("side").innerHTML = VIEWS.map(([g, vs]) => `<div class="sg"><em>${g}</em>${vs.map(([v, n]) => `<button data-v="${v}">${n}${v === "holder" ? '<i class="soon">after launch</i>' : ""}</button>`).join("")}</div>`).join("");
+  $("side").querySelectorAll("button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
+  $("kinds").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="kind" data-k="${k}"><b>${esc(t.name)}</b><span>${esc(t.tag)}</span></button>`).join("");
+  document.querySelectorAll(".kind").forEach((b) => (b.onclick = () => pickKind(b.dataset.k)));
+  $("model").innerHTML = MODELS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+  $("signBtn").onclick = signIn; $("outBtn").onclick = signOut; $("runBtn").onclick = startRun; $("keyBtn").onclick = makeKey;
+  $("encAgain").onclick = () => enclave(true); $("gpuArch").onchange = gpus; $("gpuQ").oninput = gpus; $("mQ").oninput = modelsView;
+  $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 400000) { $("fileName").textContent = "file too big (max 400 KB of text)"; return; } $("fileText").value = await f.text(); $("fileName").textContent = f.name; };
+  $("gw").textContent = API ? API.replace(/^https?:\/\//, "") : "connects at launch";
+  $("apiBase").textContent = API || "https://<gateway, at launch>";
+  pickKind("review"); refreshMe().then(() => show(ls.get("cl.view") || "dash"));
 }
 if ($("signBtn")) initApp();

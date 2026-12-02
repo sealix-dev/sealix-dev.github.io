@@ -11,7 +11,7 @@
   nav.querySelector(".mnav").onclick = () => document.body.classList.toggle("mopen");
   const fx = document.createElement("div"); fx.innerHTML = '<div id="grain"></div><div id="glow"></div><div id="bar"></div>'; document.body.prepend(...fx.children);
   const foot = document.createElement("footer");
-  foot.innerHTML = `<div class="wrap"><span>${BRAND} · sealed agent runs · enclave by Phala Confidential AI, Intel TDX</span><span>every check on this site runs in your browser</span></div>`;
+  foot.innerHTML = `<div class="wrap"><span>${BRAND} · sealed agent runs · enclave by Phala Confidential AI, Intel TDX</span><span>every check on this site runs in your browser · <a href="https://x.com/sealix_dev" target="_blank" rel="noopener">X @sealix_dev</a> · <a href="https://github.com/sealix-dev" target="_blank" rel="noopener">GitHub</a></span></div>`;
   document.body.appendChild(foot);
   const reveal = (root = document) => {
   // word split

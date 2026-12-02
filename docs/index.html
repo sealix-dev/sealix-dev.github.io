@@ -1,0 +1,39 @@
+<!doctype html><html lang="en" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs · Cloister</title><meta name="description" content="The exact verification and sealing steps this site runs."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://example.com/docs/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/docs/"><meta property="og:title" content="Docs · Cloister"><meta property="og:description" content="The exact verification and sealing steps this site runs."><meta property="og:image" content="https://example.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Docs · Cloister"><meta name="twitter:description" content="The exact verification and sealing steps this site runs."><meta name="twitter:image" content="https://example.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"></head><body data-page="docs">
+<main>
+<header class="pghead"><div class="wrap"><div class="k rv">Docs</div><h1 class="split">The exact <em>steps.</em></h1>
+<p class="lede rv">For people who want to check our work. Every step below is what the site's code does, in order.</p></div></header>
+<section style="padding-top:0"><div class="wrap doc">
+<h2>1 · Get a fresh report</h2>
+<p>Pick 32 random bytes as a lowercase hex challenge and call the enclave:</p>
+<pre class="code panel">GET https://inference.phala.com/v1/aci/attestation?nonce=&lt;64 hex&gt;</pre>
+<h2>2 · Check it</h2>
+<table><tr><th>Check</th><th>How</th></tr>
+<tr><td>Fingerprint</td><td><code>sha256(JCS(workload_keyset))</code> equals <code>workload_keyset_digest</code></td></tr>
+<tr><td>Fresh</td><td><code>sha256('{"keyset_digest":"…","nonce":"…","purpose":"aci.report_data.v1"}')</code> equals <code>report_data</code></td></tr>
+<tr><td>In the hardware</td><td><code>report_data</code> sits in the TDX quote's report-data field (byte 568)</td></tr>
+<tr><td>Debug off</td><td>bit 0 of the TD attributes (byte 168) is 0</td></tr>
+<tr><td>Not expired</td><td><code>workload_keyset.not_after</code> is in the future</td></tr>
+<tr><td>Intel signature</td><td>check the quote with a DCAP verifier (not done in the browser)</td></tr></table>
+<h2>3 · Seal</h2>
+<p>Take the <code>x25519-aes-256-gcm-hkdf-sha256</code> key from the checked keyset. For each field: new X25519 one-time key, ECDH with the enclave key, HKDF-SHA256 with info <code>aci.e2ee.v2.x25519</code>, AES-256-GCM with a 12-byte nonce. The associated data is the JCS of:</p>
+<pre class="code panel">{"algo":"x25519-aes-256-gcm-hkdf-sha256","field":"messages.0.content",
+ "model":"…","nonce":"&lt;request nonce&gt;","purpose":"aci.e2ee.request.v2","ts":&lt;unix seconds&gt;}</pre>
+<p>The sealed value is hex of <code>one-time public key ‖ nonce ‖ ciphertext ‖ tag</code>.</p>
+<h2>4 · Check a receipt</h2>
+<table><tr><th>Check</th><th>How</th></tr>
+<tr><td>Signature</td><td>ed25519 over <code>JCS(receipt without signature)</code>, by <code>receipt_signing_keys[key_id]</code> from the checked keyset</td></tr>
+<tr><td>Same enclave</td><td><code>receipt.workload_keyset_digest</code> equals the report's</td></tr>
+<tr><td>Same bytes</td><td><code>request.received.body_hash</code> and <code>response.returned.body_hash</code> match sha256 of what you sent and got</td></tr>
+<tr><td>Confidential model</td><td><code>upstream.verified.result</code> is <code>verified</code> and <code>required</code> is true</td></tr></table>
+<h2>Sources</h2>
+<p>Phala's ACI specification and E2EE v2 protocol describe these formats. The site's own code is plain, unminified JavaScript: <code>aci.js</code> and <code>live.js</code>.</p>
+</div></section>
+</main>
+<script src="../core.js"></script>
+</body></html>

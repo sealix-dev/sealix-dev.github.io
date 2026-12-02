@@ -1,0 +1,81 @@
+<!doctype html><html lang="en" data-root="./"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloister · Sealed agent runs</title><meta name="description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://example.com/"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/"><meta property="og:title" content="Cloister · Sealed agent runs"><meta property="og:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta property="og:image" content="https://example.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Cloister · Sealed agent runs"><meta name="twitter:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="twitter:image" content="https://example.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./base.css"></head><body data-page="">
+<main>
+<section class="hero"><div class="wrap">
+<div><div class="k rv">Sealed agent runs</div>
+<h1 class="split">Your agent works <em>behind closed doors.</em></h1>
+<p class="lede rv">Give an AI agent work nobody else should see. It is sealed in your browser, the agent runs inside an attested enclave, and only you can open the result. Anyone can check where it ran.</p>
+<div class="cta rv"><a class="btn p" href="seal/">Seal something now</a><a class="btn" href="verify/">Check the enclave yourself</a></div>
+<div class="status rv" id="status"><i></i><span>asking the enclave…</span></div></div>
+<canvas id="room" aria-label="A sealed chamber: words go in, only a signed receipt comes out"></canvas>
+</div></section>
+<div class="tick"><div><span><b>●</b> sealed in your browser</span><span>the agent runs in Intel TDX</span><span>keys never leave the enclave</span><span><b>●</b> we store ciphertext only</span><span>every answer comes with a signed receipt</span><span>check it yourself, no account</span><span><b>●</b> nothing to trust on our word</span><span><b>●</b> sealed in your browser</span><span>the agent runs in Intel TDX</span><span>keys never leave the enclave</span><span><b>●</b> we store ciphertext only</span><span>every answer comes with a signed receipt</span><span>check it yourself, no account</span><span><b>●</b> nothing to trust on our word</span></div></div>
+
+<section><div class="wrap">
+<div class="sh"><div class="k rv">Try it, right here</div><h2 class="split">Type anything. <em>Watch it disappear.</em></h2>
+<p class="rv">This is the real thing, not an animation. Your browser fetched the enclave's key a moment ago and seals every keystroke to it. Only that enclave can read what's on the right.</p></div>
+<div class="panel rv"><div class="ph"><span>Your words</span><span id="sealMeta">fetching the enclave key…</span></div>
+<div class="seal"><div class="col"><textarea id="sealIn" spellcheck="false">Review vault.sol before we deploy. Withdrawals look wrong when two users exit in the same block.</textarea></div>
+<div class="col"><div class="cipher" id="sealOut">…</div></div></div>
+<div class="sfoot"><span id="sealSize">…</span><span>X25519 → HKDF-SHA256 → AES-256-GCM, done in this tab</span></div></div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+<div class="sh"><div class="k rv">Two views of one task</div><h2 class="split">What we see. <em>What you see.</em></h2>
+<p class="rv">Drag the line. On the left is everything our servers ever hold for your task. On the right is what only you and the enclave can read.</p></div>
+<div class="cmp rv" id="cmp"><div class="side ours"><div class="lab">On our servers</div><div class="hx">…</div></div>
+<div class="side yours"><div class="lab">In your browser</div><div class="ytxt"><p>Audit the withdraw() path in our unreleased vault before Friday's deploy.</p><p>Look for rounding that lets the last user out take more than their share.</p></div></div><div class="h"></div></div>
+</div></section>
+
+<section><div class="wrap">
+<div class="sh"><div class="k rv">How a sealed run works</div><h2 class="split">Seal. Run. <em>Prove.</em></h2></div>
+<div class="steps">
+<div class="step rv"><svg viewBox="0 0 54 54"><rect x="12" y="24" width="30" height="22" rx="2"/><path d="M18 24v-6a9 9 0 0118 0v6"/><circle cx="27" cy="35" r="3"/></svg><div class="n">01</div><h3>Seal</h3><p>Your browser checks the enclave's proof, then encrypts your task to the enclave's own key. It leaves your machine already locked.</p><div class="tag">X25519 · AES-256-GCM</div></div>
+<div class="step rv"><svg viewBox="0 0 54 54"><path d="M27 6l19 11v20L27 48 8 37V17z"/><path d="M27 6v42M8 17l38 20M46 17L8 37" opacity=".4"/></svg><div class="n">02</div><h3>Run</h3><p>The agent opens the task inside an Intel TDX enclave with a confidential GPU, does the work, and seals the answer back to you.</p><div class="tag">INTEL TDX · NVIDIA CC</div></div>
+<div class="step rv"><svg viewBox="0 0 54 54"><path d="M14 8h20l8 8v30H14z"/><path d="M34 8v8h8"/><path d="M20 30l5 5 10-11"/></svg><div class="n">03</div><h3>Prove</h3><p>The enclave signs a receipt that binds exactly what went in and what came out. Anyone can check it without seeing either.</p><div class="tag">ED25519 RECEIPT</div></div>
+</div></div></section>
+
+<section style="padding-top:0"><div class="wrap proof">
+<div><div class="k rv">Don't take our word</div><h2 class="split" style="margin:18px 0 20px">Check the enclave <em>from this page.</em></h2>
+<p class="lede rv">Scroll here and your browser sends the enclave a random challenge. The enclave answers with a hardware report made just now. These checks run on your machine, against the real report.</p>
+<p class="rv" style="margin-top:26px"><a class="btn" href="verify/">Open the full checker</a></p></div>
+<div class="panel rv"><div class="ph"><span>Live proof</span><span id="verdict">waiting</span></div><ul class="checks" id="checks"></ul>
+<div class="sfoot"><span>challenge <b id="nonceOut">…</b></span><button class="btn" id="again" style="padding:9px 14px;font-size:12px">Ask again</button></div></div>
+</div></section>
+
+<section><div class="wrap">
+<div class="sh"><div class="k rv">Made for work that can't leak</div><h2 class="split">Before it's public, <em>it stays sealed.</em></h2></div>
+<div class="cards">
+<div class="card rv"><div class="t">Code</div><h3>Unreleased code</h3><p>Have an agent review a contract or a repo before launch, without the source sitting on anyone's server.</p></div>
+<div class="card rv"><div class="t">Deals</div><h3>Term sheets & memos</h3><p>Summaries and red flags on documents that would move a market if they got out early.</p></div>
+<div class="card rv"><div class="t">People</div><h3>HR & health</h3><p>Salaries, reviews and records that should never become training data or a log line.</p></div>
+<div class="card rv"><div class="t">Agents</div><h3>Agent to agent</h3><p>Your own agents can hand each other sealed work, and keep the receipt as proof of what was done.</p></div>
+</div></div></section>
+
+<section style="padding-top:0"><div class="wrap">
+<div class="sh"><div class="k rv">Plainly</div><h2 class="split">Who can read <em>what.</em></h2></div>
+<div class="see rv">
+<div><h4>Sealed</h4><div class="who">read by you and the enclave</div><ul><li>Your task and files</li><li>The agent's answer</li><li>Anything you attach</li></ul></div>
+<div><h4>Our servers</h4><div class="who">read by nobody here</div><ul><li>Encrypted blobs</li><li>A hash of each blob</li><li>Which model you asked for</li></ul></div>
+<div><h4>Public</h4><div class="who">read by anyone</div><ul><li>The enclave's hardware report</li><li>Its keys and their fingerprint</li><li>Receipts you choose to share</li></ul></div>
+</div></div></section>
+
+<section><div class="wrap faq">
+<div class="sh"><div class="k rv">Questions</div><h2 class="split">Straight <em>answers.</em></h2></div>
+<details class="rv"><summary>Can you read my task?</summary><p>No. Your browser encrypts it to a key that only exists inside the enclave, after checking the enclave's hardware report. We relay ciphertext.</p></details>
+<details class="rv"><summary>Who runs the enclave?</summary><p>Phala Confidential AI, on Intel TDX with confidential GPUs. You don't have to trust them either: the hardware report and its keys are public, and this site checks them in your browser.</p></details>
+<details class="rv"><summary>What does a receipt prove?</summary><p>That the attested enclave received exactly the bytes you sent and returned exactly the bytes you got, and that the model ran on verified confidential hardware. It is signed by a key listed in the enclave's report.</p></details>
+<details class="rv"><summary>What isn't checked in the browser?</summary><p>Intel's signature chain on the hardware report needs Intel's certificates, so the Verify page lets you copy the quote and check it with an independent DCAP verifier. Everything else runs right here.</p></details>
+</div></section>
+
+<section class="final"><div class="wrap"><div class="k rv" style="justify-content:center">Closed doors, open proof</div>
+<h2 class="split" style="margin-top:22px">Hand it over <em>sealed.</em></h2>
+<div class="cta rv"><a class="btn p" href="seal/">Seal something now</a><a class="btn" href="how/">See how it works</a></div></div></section>
+</main>
+<script src="./core.js"></script><script src="./room.js"></script><script type="module" src="./live.js"></script>
+</body></html>

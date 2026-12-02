@@ -1,0 +1,29 @@
+<!doctype html><html lang="en" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Cloister</title><meta name="description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://example.com/how/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/how/"><meta property="og:title" content="How it works · Cloister"><meta property="og:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta property="og:image" content="https://example.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How it works · Cloister"><meta name="twitter:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="twitter:image" content="https://example.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"></head><body data-page="how">
+<main>
+<header class="pghead"><div class="wrap"><div class="k rv">How it works</div><h1 class="split">One sealed room, <em>three moves.</em></h1>
+<p class="lede rv">A sealed run moves your task through a room nobody can look into, then hands you a receipt anyone can check.</p></div></header>
+<section style="padding-top:0"><div class="wrap"><div class="steps">
+<div class="step rv"><svg viewBox="0 0 54 54"><rect x="12" y="24" width="30" height="22" rx="2"/><path d="M18 24v-6a9 9 0 0118 0v6"/><circle cx="27" cy="35" r="3"/></svg><div class="n">01</div><h3>Seal</h3><p>Your browser asks the enclave for a hardware report with a fresh challenge, checks it, takes the enclave's public key from that report, and encrypts your task to it.</p></div>
+<div class="step rv"><svg viewBox="0 0 54 54"><path d="M27 6l19 11v20L27 48 8 37V17z"/><path d="M27 6v42M8 17l38 20M46 17L8 37" opacity=".4"/></svg><div class="n">02</div><h3>Run</h3><p>Only the enclave holds the matching private key. The agent decrypts inside, works with a model on a confidential GPU, and encrypts the answer to a one-time key from your tab.</p></div>
+<div class="step rv"><svg viewBox="0 0 54 54"><path d="M14 8h20l8 8v30H14z"/><path d="M34 8v8h8"/><path d="M20 30l5 5 10-11"/></svg><div class="n">03</div><h3>Prove</h3><p>The enclave signs a receipt with hashes of the request and the answer. Your browser checks the signature against the key listed in the report you verified.</p></div>
+</div></div></section>
+<section style="padding-top:0"><div class="wrap">
+<div class="sh"><div class="k rv">Who can read what</div><h2 class="split">Three places, <em>three answers.</em></h2></div>
+<div class="see rv">
+<div><h4>Sealed</h4><div class="who">read by you and the enclave</div><ul><li>Your task and files</li><li>The agent's answer</li></ul></div>
+<div><h4>Our servers</h4><div class="who">read by nobody here</div><ul><li>Encrypted blobs and their hashes</li><li>Which model you asked for</li></ul></div>
+<div><h4>Public</h4><div class="who">read by anyone</div><ul><li>The enclave's report and keys</li><li>Receipts you choose to share</li></ul></div>
+</div></div></section>
+<section style="padding-top:0"><div class="wrap two">
+<div class="rv"><div class="k">What's real today</div><h3 style="margin:16px 0 12px">Working now</h3><p style="color:var(--mute)">Live enclave checks, sealing to the enclave's key, and receipt checking all run on this site today.</p></div>
+<div class="rv"><div class="k">At launch</div><h3 style="margin:16px 0 12px">Agent runs</h3><p style="color:var(--mute)">Sending a sealed task to the agent and getting the sealed answer back opens with the launch.</p></div>
+</div></section>
+</main>
+<script src="../core.js"></script>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html><html lang="en" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seal · Cloister</title><meta name="description" content="Seal text to the enclave's attested key, right in your browser."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://example.com/seal/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/seal/"><meta property="og:title" content="Seal · Cloister"><meta property="og:description" content="Seal text to the enclave's attested key, right in your browser."><meta property="og:image" content="https://example.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Seal · Cloister"><meta name="twitter:description" content="Seal text to the enclave's attested key, right in your browser."><meta name="twitter:image" content="https://example.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"></head><body data-page="seal">
+<main>
+<header class="pghead"><div class="wrap"><div class="k rv">Seal</div><h1 class="split">Lock it <em>before it leaves.</em></h1>
+<p class="lede rv">Everything below happens in this tab. Your browser checks the enclave, then seals your text to the enclave's key. Nothing is sent anywhere until a run starts.</p></div></header>
+<section style="padding-top:0"><div class="wrap"><div class="panel rv"><div class="ph"><span>Your words</span><span id="sealMeta">fetching the enclave key…</span></div>
+<div class="seal"><div class="col"><textarea id="sealIn" spellcheck="false">Review vault.sol before we deploy. Withdrawals look wrong when two users exit in the same block.</textarea></div>
+<div class="col"><div class="cipher" id="sealOut">…</div></div></div>
+<div class="sfoot"><span id="sealSize">…</span><span>X25519 → HKDF-SHA256 → AES-256-GCM, done in this tab</span></div></div>
+<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:22px" class="rv"><button class="btn p" id="sealCopy">Copy sealed message</button><a class="btn" href="../verify/">Check the key it used</a></div>
+<p class="note rv" style="margin-top:22px">Each seal uses a fresh one-time key and a fresh nonce, so the same words never look the same twice. The sealed message follows Phala's E2EE v2 format and is bound to its field, model and time.</p>
+</div></section>
+<section style="padding-top:0"><div class="wrap two">
+<div class="panel rv"><div class="ph"><span>What happens next</span></div><div style="padding:24px 26px;color:var(--mute)"><p style="margin-top:0">When agent runs open, the sealed message goes to the enclave, the agent works on it there, and the answer comes back sealed to a key that exists only in this tab. You get the answer and a signed receipt.</p><p style="margin-bottom:0">Runs open with the launch. Sealing and every check on this site work today.</p></div></div>
+<div class="panel rv"><div class="ph"><span>Under the hood</span></div><pre class="code"><b>1</b> fetch report  /aci/attestation?nonce=…
+<b>2</b> check report  keyset · nonce · TDX · expiry
+<b>3</b> pick key      x25519 from the keyset
+<b>4</b> one-time key  x25519 ephemeral
+<b>5</b> derive        HKDF-SHA256 "aci.e2ee.v2.x25519"
+<b>6</b> seal          AES-256-GCM, AAD = field+model+nonce+ts</pre></div>
+</div></section>
+</main>
+<script src="../core.js"></script><script type="module" src="../live.js"></script>
+</body></html>

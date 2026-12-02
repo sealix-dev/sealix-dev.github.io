@@ -1,0 +1,32 @@
+<!doctype html><html lang="en" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify · Cloister</title><meta name="description" content="Check the enclave's hardware report and receipts in your browser."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://example.com/verify/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/verify/"><meta property="og:title" content="Verify · Cloister"><meta property="og:description" content="Check the enclave's hardware report and receipts in your browser."><meta property="og:image" content="https://example.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Verify · Cloister"><meta name="twitter:description" content="Check the enclave's hardware report and receipts in your browser."><meta name="twitter:image" content="https://example.com/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"></head><body data-page="verify">
+<main>
+<header class="pghead"><div class="wrap"><div class="k rv">Verify</div><h1 class="split">Trust the hardware, <em>not us.</em></h1>
+<p class="lede rv">Your browser sends the enclave a random challenge and checks the report it gets back. Press "Ask again" for a new challenge any time.</p></div></header>
+<section style="padding-top:0"><div class="wrap two">
+<div class="panel rv"><div class="ph"><span>Live proof</span><span id="verdict">waiting</span></div><ul class="checks" id="checks"></ul>
+<div class="sfoot"><span>challenge <b id="nonceOut">…</b></span><button class="btn" id="again" style="padding:9px 14px;font-size:12px">Ask again</button></div></div>
+<div><div class="panel rv"><div class="ph"><span>Hardware report</span><span id="quoteLen">…</span></div><div style="padding:22px 24px;color:var(--mute);font-size:16px">
+<p style="margin-top:0">The quote is signed by the Intel CPU itself. Checking that signature needs Intel's certificate chain, which a web page can't fetch on its own.</p>
+<p>Copy it and check it with any independent DCAP verifier. The challenge above is inside it, so you'll know it was made for you.</p>
+<p class="mono" style="margin-bottom:0;font-size:13px"><span class="copy" id="copyQuote">copy the quote</span> &nbsp;·&nbsp; <span class="copy" id="copyReport">copy the full report</span></p></div></div>
+<div class="panel rv" style="margin-top:22px"><div class="ph"><span>What each check means</span></div><div style="padding:20px 24px;color:var(--mute);font-size:15px">
+<p style="margin-top:0"><b style="color:var(--ink);font-weight:500">Fingerprint:</b> the list of enclave keys hashes to the value the hardware signed.</p>
+<p><b style="color:var(--ink);font-weight:500">Fresh:</b> the report commits to your random challenge, so it can't be an old copy.</p>
+<p style="margin-bottom:0"><b style="color:var(--ink);font-weight:500">Debug off:</b> a debug enclave can be inspected from outside. This one can't.</p></div></div></div>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+<div class="sh"><div class="k rv">Receipts</div><h2 class="split">Check a <em>receipt.</em></h2><p class="rv">Paste a receipt from a sealed run. Add the exact request and answer if you have them, and we'll check the enclave saw the same bytes.</p></div>
+<div class="two"><div class="rv"><textarea class="field" id="rcIn" rows="10" placeholder='{"api_version":"aci/1","receipt_id":"rcpt-…", …}'></textarea>
+<input class="field" id="rcSent" placeholder="exact request body (optional)" style="margin-top:12px"><input class="field" id="rcGot" placeholder="exact response body (optional)" style="margin-top:12px">
+<button class="btn p" id="rcCheck" style="margin-top:16px">Check receipt</button></div>
+<div class="panel rv"><div class="ph"><span>Result</span></div><ul class="checks" id="rcOut"><li class="done info"><span class="ic">·</span><div><b>Waiting for a receipt</b><small>signature, keyset, request hash, response hash, upstream</small></div></li></ul></div></div>
+</div></section>
+</main>
+<script src="../core.js"></script><script type="module" src="../live.js"></script>
+</body></html>

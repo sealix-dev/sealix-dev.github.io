@@ -1,20 +1,49 @@
-<!doctype html><html lang="en" data-root="./"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cloister · Sealed agent runs</title><meta name="description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="theme-color" content="#0b0907">
-<link rel="canonical" href="https://example.com/"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/"><meta property="og:title" content="Cloister · Sealed agent runs"><meta property="og:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta property="og:image" content="https://example.com/og.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Cloister · Sealed agent runs"><meta name="twitter:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="twitter:image" content="https://example.com/og.png">
+<!doctype html><html lang="en" data-root="./" data-api=""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sealix · Private AI agents behind closed doors</title><meta name="description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://sealix.dev/"><link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sealix"><meta property="og:url" content="https://sealix.dev/"><meta property="og:title" content="Sealix · Private AI agents behind closed doors"><meta property="og:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta property="og:image" content="https://sealix.dev/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Sealix · Private AI agents behind closed doors"><meta name="twitter:description" content="Give an AI agent work nobody else should see. Sealed in your browser, run inside an attested enclave, proven with a signed receipt."><meta name="twitter:image" content="https://sealix.dev/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./base.css"></head><body data-page="">
 <main>
-<section class="hero"><div class="wrap">
-<div><div class="k rv">Sealed agent runs</div>
+<section class="ihero"><canvas id="iris" aria-label="A brass iris: words spiral in and turn to code; each fresh proof from the enclave opens it"></canvas>
+<div class="wrap ihc">
+<div class="kline rv"><span class="k">Sealed agent runs</span><span class="chip"><i></i>proof <b id="hAge">asking…</b></span></div>
 <h1 class="split">Your agent works <em>behind closed doors.</em></h1>
 <p class="lede rv">Give an AI agent work nobody else should see. It is sealed in your browser, the agent runs inside an attested enclave, and only you can open the result. Anyone can check where it ran.</p>
-<div class="cta rv"><a class="btn p" href="seal/">Seal something now</a><a class="btn" href="verify/">Check the enclave yourself</a></div>
-<div class="status rv" id="status"><i></i><span>asking the enclave…</span></div></div>
-<canvas id="room" aria-label="A sealed chamber: words go in, only a signed receipt comes out"></canvas>
-</div></section>
+<div class="cta rv"><a class="btn p" href="app/">Open the app</a><a class="btn" href="verify/">Check the enclave yourself</a></div>
+<div class="hud rv"><div><em>verified gpu sessions</em><b id="hSess">…</b></div><div><em>hardware</em><b id="hArch">…</b></div><div><em>models in the enclave</em><b id="hModels">…</b></div><div><em>proofs this visit</em><b id="hProofs">0</b></div><div><em>your challenge</em><b id="hNonce">…</b></div></div>
+</div><div class="hint">click the iris to ask for a new proof</div></section>
 <div class="tick"><div><span><b>●</b> sealed in your browser</span><span>the agent runs in Intel TDX</span><span>keys never leave the enclave</span><span><b>●</b> we store ciphertext only</span><span>every answer comes with a signed receipt</span><span>check it yourself, no account</span><span><b>●</b> nothing to trust on our word</span><span><b>●</b> sealed in your browser</span><span>the agent runs in Intel TDX</span><span>keys never leave the enclave</span><span><b>●</b> we store ciphertext only</span><span>every answer comes with a signed receipt</span><span>check it yourself, no account</span><span><b>●</b> nothing to trust on our word</span></div></div>
+
+<section><div class="wrap">
+<div class="sh"><div class="k rv">The path of one task</div><h2 class="split">Many words in. <em>One proof out.</em></h2>
+<p class="rv">Follow the threads. Your words are tied up in your browser, travel locked, open only inside the enclave, and come back to you sealed. The only thing anyone else gets is the receipt.</p></div>
+<div class="flow rv" id="flow"><canvas aria-label="Threads of a task: gathered at the seal, through the gateway, opened in the enclave, split into your answer and a public receipt"></canvas>
+<div class="fn" style="left:6%;top:42%"><b>You</b><span>plain words</span></div>
+<div class="fn hot" style="left:25%;top:42%"><b>Seal</b><span>in your browser</span></div>
+<div class="fn" style="left:45%;top:42%"><b>Gateway</b><span>ciphertext only</span></div>
+<div class="fn hot big" style="left:66%;top:42%"><b>Enclave</b><span data-live="enclave">intel tdx</span></div>
+<div class="fn ok" style="left:95%;top:12%"><b>Receipt</b><span>public · signed</span></div>
+<div class="fn" style="left:6%;top:86%"><b>Your answer</b><span>opens only here</span></div>
+<div class="flab" style="left:52%;top:86%">sealed answer travels back</div>
+</div>
+<div class="stages">
+<div class="st rv"><i>01</i><b>Sealed</b><p>Your browser checks the enclave, then locks the task to its key.</p><em>x25519 · aes-256-gcm</em></div>
+<div class="st rv"><i>02</i><b>Relayed</b><p>Our gateway passes the locked task on. It refuses anything unlocked.</p><em>ciphertext only</em></div>
+<div class="st rv"><i>03</i><b>Opened inside</b><p>Only the enclave holds the key. The task is opened in there and nowhere else.</p><em>intel tdx</em></div>
+<div class="st rv"><i>04</i><b>Worked</b><p>The agent runs on a confidential GPU and seals its answer back to you.</p><em>nvidia cc</em></div>
+<div class="st rv"><i>05</i><b>Proven</b><p>The enclave signs a receipt of what went in and out. Anyone can check it.</p><em>ed25519 receipt</em></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<div class="sh"><div class="k rv">Live from the enclave</div><h2 class="split">Every number here <em>is happening now.</em></h2>
+<p class="rv">Your browser reads these from the enclave and from Phala's list of verified confidential GPUs while you watch. Nothing on this page is typed in by us.</p></div>
+<div class="tiles" id="tiles"></div>
+<div class="wallh rv"><span class="k">Confidential GPU sessions verified right now · <b id="wallN">…</b></span></div>
+<div class="wall" id="wall"></div>
+</div></section>
 
 <section><div class="wrap">
 <div class="sh"><div class="k rv">Try it, right here</div><h2 class="split">Type anything. <em>Watch it disappear.</em></h2>
@@ -32,13 +61,7 @@
 <div class="side yours"><div class="lab">In your browser</div><div class="ytxt"><p>Audit the withdraw() path in our unreleased vault before Friday's deploy.</p><p>Look for rounding that lets the last user out take more than their share.</p></div></div><div class="h"></div></div>
 </div></section>
 
-<section><div class="wrap">
-<div class="sh"><div class="k rv">How a sealed run works</div><h2 class="split">Seal. Run. <em>Prove.</em></h2></div>
-<div class="steps">
-<div class="step rv"><svg viewBox="0 0 54 54"><rect x="12" y="24" width="30" height="22" rx="2"/><path d="M18 24v-6a9 9 0 0118 0v6"/><circle cx="27" cy="35" r="3"/></svg><div class="n">01</div><h3>Seal</h3><p>Your browser checks the enclave's proof, then encrypts your task to the enclave's own key. It leaves your machine already locked.</p><div class="tag">X25519 · AES-256-GCM</div></div>
-<div class="step rv"><svg viewBox="0 0 54 54"><path d="M27 6l19 11v20L27 48 8 37V17z"/><path d="M27 6v42M8 17l38 20M46 17L8 37" opacity=".4"/></svg><div class="n">02</div><h3>Run</h3><p>The agent opens the task inside an Intel TDX enclave with a confidential GPU, does the work, and seals the answer back to you.</p><div class="tag">INTEL TDX · NVIDIA CC</div></div>
-<div class="step rv"><svg viewBox="0 0 54 54"><path d="M14 8h20l8 8v30H14z"/><path d="M34 8v8h8"/><path d="M20 30l5 5 10-11"/></svg><div class="n">03</div><h3>Prove</h3><p>The enclave signs a receipt that binds exactly what went in and what came out. Anyone can check it without seeing either.</p><div class="tag">ED25519 RECEIPT</div></div>
-</div></div></section>
+
 
 <section style="padding-top:0"><div class="wrap proof">
 <div><div class="k rv">Don't take our word</div><h2 class="split" style="margin:18px 0 20px">Check the enclave <em>from this page.</em></h2>
@@ -77,5 +100,5 @@
 <h2 class="split" style="margin-top:22px">Hand it over <em>sealed.</em></h2>
 <div class="cta rv"><a class="btn p" href="seal/">Seal something now</a><a class="btn" href="how/">See how it works</a></div></div></section>
 </main>
-<script src="./core.js"></script><script src="./room.js"></script><script type="module" src="./live.js"></script>
+<script src="./core.js"></script><script type="module" src="./live.js"></script><script type="module" src="./iris.js"></script><script src="./tiles.js"></script><script src="./flow.js"></script>
 </body></html>

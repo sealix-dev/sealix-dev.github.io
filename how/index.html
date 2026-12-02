@@ -1,13 +1,29 @@
-<!doctype html><html lang="en" data-root="../"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How it works · Cloister</title><meta name="description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="theme-color" content="#0b0907">
-<link rel="canonical" href="https://example.com/how/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Cloister"><meta property="og:url" content="https://example.com/how/"><meta property="og:title" content="How it works · Cloister"><meta property="og:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta property="og:image" content="https://example.com/og.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How it works · Cloister"><meta name="twitter:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="twitter:image" content="https://example.com/og.png">
+<!doctype html><html lang="en" data-root="../" data-api=""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Sealix</title><meta name="description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://sealix.dev/how/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sealix"><meta property="og:url" content="https://sealix.dev/how/"><meta property="og:title" content="How it works · Sealix"><meta property="og:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta property="og:image" content="https://sealix.dev/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How it works · Sealix"><meta name="twitter:description" content="Seal, run, prove: how a sealed agent run keeps your task private."><meta name="twitter:image" content="https://sealix.dev/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../base.css"></head><body data-page="how">
 <main>
 <header class="pghead"><div class="wrap"><div class="k rv">How it works</div><h1 class="split">One sealed room, <em>three moves.</em></h1>
 <p class="lede rv">A sealed run moves your task through a room nobody can look into, then hands you a receipt anyone can check.</p></div></header>
+<section style="padding-top:0"><div class="wrap"><div class="flow rv" id="flow"><canvas aria-label="Threads of a task: gathered at the seal, through the gateway, opened in the enclave, split into your answer and a public receipt"></canvas>
+<div class="fn" style="left:6%;top:42%"><b>You</b><span>plain words</span></div>
+<div class="fn hot" style="left:25%;top:42%"><b>Seal</b><span>in your browser</span></div>
+<div class="fn" style="left:45%;top:42%"><b>Gateway</b><span>ciphertext only</span></div>
+<div class="fn hot big" style="left:66%;top:42%"><b>Enclave</b><span data-live="enclave">intel tdx</span></div>
+<div class="fn ok" style="left:95%;top:12%"><b>Receipt</b><span>public · signed</span></div>
+<div class="fn" style="left:6%;top:86%"><b>Your answer</b><span>opens only here</span></div>
+<div class="flab" style="left:52%;top:86%">sealed answer travels back</div>
+</div>
+<div class="stages">
+<div class="st rv"><i>01</i><b>Sealed</b><p>Your browser checks the enclave, then locks the task to its key.</p><em>x25519 · aes-256-gcm</em></div>
+<div class="st rv"><i>02</i><b>Relayed</b><p>Our gateway passes the locked task on. It refuses anything unlocked.</p><em>ciphertext only</em></div>
+<div class="st rv"><i>03</i><b>Opened inside</b><p>Only the enclave holds the key. The task is opened in there and nowhere else.</p><em>intel tdx</em></div>
+<div class="st rv"><i>04</i><b>Worked</b><p>The agent runs on a confidential GPU and seals its answer back to you.</p><em>nvidia cc</em></div>
+<div class="st rv"><i>05</i><b>Proven</b><p>The enclave signs a receipt of what went in and out. Anyone can check it.</p><em>ed25519 receipt</em></div>
+</div></div></section>
 <section style="padding-top:0"><div class="wrap"><div class="steps">
 <div class="step rv"><svg viewBox="0 0 54 54"><rect x="12" y="24" width="30" height="22" rx="2"/><path d="M18 24v-6a9 9 0 0118 0v6"/><circle cx="27" cy="35" r="3"/></svg><div class="n">01</div><h3>Seal</h3><p>Your browser asks the enclave for a hardware report with a fresh challenge, checks it, takes the enclave's public key from that report, and encrypts your task to it.</p></div>
 <div class="step rv"><svg viewBox="0 0 54 54"><path d="M27 6l19 11v20L27 48 8 37V17z"/><path d="M27 6v42M8 17l38 20M46 17L8 37" opacity=".4"/></svg><div class="n">02</div><h3>Run</h3><p>Only the enclave holds the matching private key. The agent decrypts inside, works with a model on a confidential GPU, and encrypts the answer to a one-time key from your tab.</p></div>
@@ -25,5 +41,5 @@
 <div class="rv"><div class="k">At launch</div><h3 style="margin:16px 0 12px">Agent runs</h3><p style="color:var(--mute)">Sending a sealed task to the agent and getting the sealed answer back opens with the launch.</p></div>
 </div></section>
 </main>
-<script src="../core.js"></script>
+<script src="../core.js"></script><script src="../flow.js"></script>
 </body></html>

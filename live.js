@@ -7,6 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 let att = null, attP = null;
 const getAtt = () => (attP ||= A.fetchAttestation().then((a) => (att = a)));
 
+export function initLive() {
 // status pill
 const st = $("status");
 if (st) getAtt().then(() => { st.classList.add("on"); st.querySelector("span").textContent = "Enclave online · Intel TDX · keys " + att.report.workload_keyset_digest.slice(7, 15) + "…"; }).catch(() => { st.querySelector("span").textContent = "Enclave not reachable right now"; });
@@ -86,3 +87,6 @@ if (rb) rb.onclick = async () => {
     outEl.innerHTML = cs.map((c) => `<li class="done ${c.ok ? "ok" : "bad"}"><span class="ic">${c.ok ? "✓" : "✗"}</span><div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></li>`).join("");
   } catch (e) { outEl.innerHTML = `<li class="done bad"><span class="ic">✗</span><div><b>That is not a receipt we can read</b><small>${esc(e.message)}</small></div></li>`; }
 };
+
+}
+initLive();

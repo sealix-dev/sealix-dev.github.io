@@ -1,0 +1,45 @@
+<!doctype html><html lang="en" data-root="../" data-api=""><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App · Sealix</title><meta name="description" content="Start sealed agent runs, reopen past runs, check every receipt."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://sealix.dev/app/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sealix"><meta property="og:url" content="https://sealix.dev/app/"><meta property="og:title" content="App · Sealix"><meta property="og:description" content="Start sealed agent runs, reopen past runs, check every receipt."><meta property="og:image" content="https://sealix.dev/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="App · Sealix"><meta name="twitter:description" content="Start sealed agent runs, reopen past runs, check every receipt."><meta name="twitter:image" content="https://sealix.dev/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"></head><body data-page="app">
+<main>
+<section class="appwrap"><div class="wrap">
+<div class="apphead"><div><div class="k">The app</div><h1 style="font-size:clamp(40px,4.6vw,64px);margin:14px 0 0">Sealed runs</h1></div>
+<div class="acct"><span id="who">not signed in</span><button class="btn" id="signBtn">Sign in with wallet</button></div></div>
+<p class="note" id="signNote" style="min-height:22px;margin:10px 0 0"></p>
+<div class="tabs"><button data-go="new" class="on">New run</button><button data-go="runs">My runs</button><button data-go="account">Account</button></div>
+
+<div data-view="new"><div class="appgrid">
+<div class="panel"><div class="ph"><span>1 · What kind of work</span></div>
+<div class="kinds"><button class="kind on" data-k="review"><b>Code review</b><span>bugs, risks, fixes</span></button><button class="kind" data-k="audit"><b>Contract audit</b><span>findings by severity</span></button><button class="kind" data-k="doc"><b>Document brief</b><span>summary, numbers, flags</span></button><button class="kind" data-k="ask"><b>Anything</b><span>a private question</span></button></div>
+<div class="ph" style="border-top:1px solid var(--line)"><span>2 · Your task</span><span>sealed before it leaves</span></div>
+<textarea id="task" class="taskbox" placeholder="Paste code or describe the work. It is sealed in this tab before anything is sent.">Example task: review this withdraw function before Friday's deploy.
+
+function withdraw(uint256 amount) external {
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok);
+    balances[msg.sender] -= amount;
+}</textarea>
+<div class="filebar"><label class="btn" style="padding:9px 14px;font-size:12px">Attach a text file<input type="file" id="file" hidden accept=".sol,.js,.ts,.py,.rs,.go,.md,.txt,.json,.csv,.toml,.yaml,.yml"></label><span class="note" id="fileName">no file</span><textarea id="fileText" hidden></textarea></div>
+<div class="ph" style="border-top:1px solid var(--line)"><span>3 · Model</span></div>
+<div class="runbar"><select id="model" class="field" style="max-width:320px"><option value="z-ai/glm-5.3">GLM 5.3 · strongest</option><option value="qwen/qwen3.8-27b">Qwen 3.8 27B · fast</option><option value="deepseek/deepseek-v4-flash-0731">DeepSeek V4 Flash · long files</option></select><button class="btn p" id="runBtn">Seal and run</button></div>
+</div>
+<div><div class="panel"><div class="ph"><span>Progress</span><span>gateway <b id="gw">…</b></span></div><ul class="checks" id="steps"><li class="done info"><span class="ic">·</span><div><b>Waiting for a task</b><small>the enclave is checked before anything is sent</small></div></li></ul></div>
+<div class="panel" id="result" hidden style="margin-top:20px"><div class="ph"><span>Answer · opened in this tab</span></div><div class="answer" id="answer"></div>
+<div class="ph" style="border-top:1px solid var(--line)"><span>Receipt</span><span class="copy" id="rcDl">download</span></div><ul class="checks" id="rcChecks"></ul></div></div>
+</div></div>
+
+<div data-view="runs" hidden><div class="panel"><div class="ph"><span>Your runs</span><span>only this browser can open them</span></div><div id="runs"></div></div>
+<div class="panel" id="runView" hidden style="margin-top:20px"><div class="ph"><span>Answer</span></div><div class="answer" id="rvAnswer"></div><div class="ph" style="border-top:1px solid var(--line)"><span>Receipt</span></div><ul class="checks" id="rvChecks"></ul></div></div>
+
+<div data-view="account" hidden><div class="two">
+<div class="panel"><div class="ph"><span>Wallet</span></div><div style="padding:22px 24px"><p class="mono" id="acctWallet" style="margin:0 0 10px;word-break:break-all">not signed in</p><p class="note" id="acctRuns" style="margin:0 0 18px"></p><button class="btn" id="outBtn">Sign out</button></div></div>
+<div class="panel"><div class="ph"><span>Your opening key</span></div><div style="padding:22px 24px;color:var(--mute);font-size:15.5px"><p style="margin-top:0">Answers are sealed to a key that lives only in this browser. We never see it. If you clear this browser's data, old answers can't be opened again, but their receipts still check out.</p><p style="margin-bottom:0">Signing in costs nothing. It only proves you hold the wallet; it never asks to move funds.</p></div></div>
+</div></div>
+</div></section>
+</main>
+<script src="../core.js"></script><script type="module" src="../app/app.js"></script>
+</body></html>

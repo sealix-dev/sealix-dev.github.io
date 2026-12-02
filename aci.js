@@ -2,7 +2,7 @@
 // Follows Phala's ACI spec (aci/1) and its E2EE v2 field encryption.
 // Curve math comes from @noble/curves (passed in); hashing, HKDF and AES-GCM use WebCrypto.
 
-export const ENCLAVE = "https://inference.phala.com/v1";
+export const ENCLAVE = globalThis.CL_ENCLAVE || "https://inference.phala.com/v1";
 
 const te = new TextEncoder();
 export const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -91,5 +91,50 @@ export async function checkReceipt({ ed25519 }, receipt, report, sent, received)
   if (received != null) out.push({ ok: ev("response.returned").body_hash === "sha256:" + hex(await sha256(received)), label: "It returned exactly what you got", detail: ev("response.returned").body_hash || "" });
   const up = ev("upstream.verified");
   out.push({ ok: up.result === "verified" && up.required === true, label: "The model ran on verified confidential hardware", detail: up.result ? up.result + (up.model_id ? " · " + up.model_id : "") : "no upstream record" });
+  return out;
+}
+
+// ---- sealed runs (E2EE v2 round trip) ----
+
+async function aesKey(shared, usage) {
+  const ikm = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: te.encode("aci.e2ee.v2.x25519") }, ikm, { name: "AES-GCM", length: 256 }, false, [usage]);
+}
+
+// Open one field sealed to our own X25519 key.
+export async function openField({ x25519 }, myPriv, blobHex, aadObj) {
+  const b = unhex(blobHex);
+  const key = await aesKey(x25519.getSharedSecret(myPriv, b.slice(0, 32)), "decrypt");
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(32, 44), additionalData: te.encode(jcs(aadObj)) }, key, b.slice(44));
+  return new TextDecoder().decode(pt);
+}
+
+// Build a sealed chat request. Returns the wire body, headers, and the plain body hash the receipt should carry.
+export async function buildRun(noble, report, myPub, { model, messages, max_tokens = 1500 }) {
+  const k = report.attestation.workload_keyset.e2ee_public_keys.find((x) => x.algo === "x25519-aes-256-gcm-hkdf-sha256");
+  const nonce = hex(rand(32)), ts = Math.floor(Date.now() / 1000);
+  const plain = { model, messages, max_tokens, provider: { aci_verified: true } };
+  const wire = { model, messages: [], max_tokens, provider: { aci_verified: true } };
+  for (let i = 0; i < messages.length; i++) {
+    const aad = { purpose: "aci.e2ee.request.v2", algo: k.algo, model, field: `messages.${i}.content`, nonce, ts };
+    wire.messages.push({ role: messages[i].role, content: await sealField(noble, k.public_key, messages[i].content, aad) });
+  }
+  const headers = { "content-type": "application/json", "x-e2ee-version": "2", "x-client-pub-key": hex(myPub), "x-model-pub-key": k.public_key, "x-e2ee-nonce": nonce, "x-e2ee-timestamp": String(ts) };
+  return { wire: JSON.stringify(wire), plainBody: JSON.stringify(plain), headers, ctx: { algo: k.algo, model, nonce, ts } };
+}
+
+// Open the answer of a buffered chat response.
+export async function openAnswer(noble, myPriv, responseText, ctx) {
+  const r = JSON.parse(responseText);
+  const out = { id: r.id, content: "", reasoning: "" };
+  for (const c of r.choices || []) {
+    const idx = c.index ?? 0, m = c.message || {};
+    for (const f of ["content", "reasoning_content", "reasoning"]) {
+      if (typeof m[f] !== "string" || !m[f]) continue;
+      const aad = { purpose: "aci.e2ee.response.v2", algo: ctx.algo, model: ctx.model, id: r.id ?? "", field: `choices.${idx}.message.${f}`, nonce: ctx.nonce, ts: ctx.ts };
+      const txt = await openField(noble, myPriv, m[f], aad);
+      if (f === "content") out.content += txt; else out.reasoning += txt;
+    }
+  }
   return out;
 }

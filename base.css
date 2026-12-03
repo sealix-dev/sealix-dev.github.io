@@ -321,3 +321,11 @@ select.field{appearance:none;cursor:pointer}
 .room h2,.finale h2{font-size:clamp(36px,4.2vw,62px);text-shadow:0 2px 24px rgba(0,0,0,.6)}
 .room .rp,.finale .rp{font-size:18.5px;color:#cfc2aa}
 .jdots button{font-weight:700;font-size:11.5px;color:var(--ink)}
+
+/* X and GitHub, always in the top bar */
+nav .soc{display:flex;gap:6px;align-items:center}
+nav .soc a{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:3px;color:var(--ink);transition:border-color .2s,background .2s}
+nav .soc a:hover{border-color:var(--acc);background:rgba(var(--rc),.1)}
+nav .soc svg{width:16px;height:16px;fill:currentColor}
+@media(max-width:900px){nav .soc{margin-left:auto}nav .soc a{width:34px;height:34px}.mnav{margin-left:8px}}
+@media(max-width:900px){nav .mnav{margin-left:8px!important}}

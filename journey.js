@@ -136,7 +136,7 @@
         const fl = proj(0, floorY, Z);
         if (fl) { ctx.save(); ctx.translate(fl[0], fl[1]); ctx.scale(1, 0.22); const sp = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.5); sp.addColorStop(0, `rgba(255,220,150,${0.3 + open * 0.4})`); sp.addColorStop(1, "rgba(255,220,150,0)"); ctx.fillStyle = sp; ctx.fillRect(-W, -W, W * 2, W * 2); ctx.restore(); }
       };
-      if (ENDZ - camZ < 34) door(ENDZ, st.endOpen, "THE APP");
+      if (ENDZ - camZ < 34) door(ENDZ, st.endOpen, st.endOpen > 0.3 ? "" : "THE APP");
       if (D0 - camZ > 0.05) door(D0, st.doorOpen, "");
       // dust
       ctx.save(); ctx.globalCompositeOperation = "lighter";

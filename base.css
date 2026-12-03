@@ -345,3 +345,5 @@ nav .soc svg{width:16px;height:16px;fill:currentColor}
 .tier.mine{border-color:var(--acc);background:rgba(var(--rc),.08)}
 .hstat{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;padding:12px 14px;border:1px solid var(--line);font-size:14px;color:var(--mute)}.hstat b{color:var(--ink);font-weight:600}
 @media(max-width:700px){.tiers{grid-template-columns:1fr}}
+
+.sfoot-static{border-top:1px solid var(--line);padding:34px 0;font:400 12.5px var(--mf);color:var(--dim)}.sfoot-static .wrap{display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}.sfoot-static .mono{word-break:break-all}.sfoot-static a{color:var(--mute);text-decoration:none;border-bottom:1px solid var(--line)}.sfoot-static a:hover{color:var(--ink)}

@@ -101,6 +101,33 @@ async function dash() {
 }
 const runRow = (r) => `<button class="runrow" data-open="${esc(r.id)}"><span class="mono">${when(r.at)}</span><span>${esc(mname(r.model))}</span><span class="mono">${esc(r.receipt_id || "no receipt")}</span><span class="go">Open →</span></button>`;
 
+// A small, safe Markdown renderer for answers: text is escaped first, then a few marks become tags.
+function md(src) {
+  const e = esc(String(src || ""));
+  const inline = (t) => t
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  const out = []; let list = null, para = [];
+  const flushP = () => { if (para.length) { out.push("<p>" + inline(para.join(" ")) + "</p>"); para = []; } };
+  const flushL = () => { if (list) { out.push(`<${list.t}>` + list.items.map((x) => "<li>" + inline(x) + "</li>").join("") + `</${list.t}>`); list = null; } };
+  const lines = e.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) { flushP(); flushL(); const code = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]); out.push("<pre><code>" + code.join("\n") + "</code></pre>"); continue; }
+    let m;
+    if ((m = l.match(/^\s*(#{1,4})\s+(.*)$/))) { flushP(); flushL(); const n = Math.min(4, m[1].length + 1); out.push(`<h${n}>${inline(m[2])}</h${n}>`); continue; }
+    if ((m = l.match(/^\s*[-*•]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ul") { flushL(); list = { t: "ul", items: [] }; } list.items.push(m[1]); continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = { t: "ol", items: [] }; } list.items.push(m[1]); continue; }
+    if (/^\s*(---|\*\*\*)\s*$/.test(l)) { flushP(); flushL(); out.push("<hr>"); continue; }
+    if (!l.trim()) { flushP(); flushL(); continue; }
+    if (list) flushL();
+    para.push(l.trim());
+  }
+  flushP(); flushL();
+  return out.join("");
+}
+function setAnswer(el, text, raw) { el.dataset.raw = raw ?? text; el.innerHTML = md(text); }
 function answerText(a) {
   if (a.content && a.content.trim()) return a.content;
   if (a.reasoning && a.reasoning.trim()) return "The model only returned its reasoning" + (a.finish === "length" ? " before it ran out of room" : "") + ":\n\n" + a.reasoning;
@@ -134,7 +161,7 @@ async function startRun() {
     // read the sealed stream, open each piece in this tab as it arrives
     const reader = r.body.getReader(), dec = new TextDecoder();
     let full = "", buf = "", ans = { content: "", reasoning: "", finish: "" }, opened = false;
-    const show = () => ($("answer").textContent = ans.content || (ans.reasoning ? "Thinking…\n\n" + ans.reasoning.slice(-1500) : "Waiting for the first words…"));
+    const show = () => { const el = $("answer"); if (ans.content) setAnswer(el, ans.content); else { el.classList.add("thinking"); el.textContent = ans.reasoning ? "Thinking…\n\n" + ans.reasoning.slice(-1500) : "Waiting for the first words…"; } if (ans.content) el.classList.remove("thinking"); };
     show();
     let last = Date.now(), quiet = null;
     const watch = setInterval(() => { if (Date.now() - last > 150000) { quiet = true; reader.cancel().catch(() => {}); } }, 3000);
@@ -160,7 +187,7 @@ async function startRun() {
     if (quiet && !ans.content && !ans.reasoning) throw new Error("this model is slow inside the enclave right now and sent nothing for 2.5 minutes. Pick another model and run again.");
     full += dec.decode();
     if (!opened) steps(++i);
-    $("answer").textContent = answerText(ans);
+    $("answer").classList.remove("thinking"); setAnswer($("answer"), answerText(ans), ans.content || answerText(ans));
     steps(++i);
     let rc = null;
     for (let k = 0; k < 6 && !rc; k++) { await new Promise((ok) => setTimeout(ok, k ? 2000 : 800)); const rr = await api(`/v1/runs/${id}/receipt`); if (rr.ok) rc = await rr.json(); }
@@ -183,7 +210,7 @@ async function openRun(id) {
   try {
     const rec = await (await api("/v1/runs/" + id)).json(), priv = keyFor(S.wallet);
     if (rec.ctx.client_pub !== A.hex(x25519.getPublicKey(priv))) throw new Error("this run was sealed to a key from another browser. Only that browser can open it.");
-    $("rvAnswer").textContent = answerText(await A.openAny(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts }));
+    { const a = await A.openAny(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts }); setAnswer($("rvAnswer"), answerText(a), a.content || answerText(a)); }
     await proof(); const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
     $("rvChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response));
   } catch (e) { $("rvAnswer").textContent = "Could not open: " + (e.message || e); }
@@ -263,6 +290,7 @@ export function initApp() {
   document.querySelectorAll(".kind").forEach((b) => (b.onclick = () => pickKind(b.dataset.k)));
   $("model").innerHTML = MODELS.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
   $("signBtn").onclick = signIn; $("outBtn").onclick = signOut; $("runBtn").onclick = startRun; $("keyBtn").onclick = makeKey;
+  for (const id of ["answer", "rvAnswer"]) { const b = $("cp-" + id); if (b) b.onclick = () => copy($(id).dataset.raw || $(id).innerText, b); }
   $("encAgain").onclick = () => enclave(true); $("gpuArch").onchange = gpus; $("gpuQ").oninput = gpus; $("mQ").oninput = modelsView;
   $("file").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 400000) { $("fileName").textContent = "file too big (max 400 KB of text)"; return; } $("fileText").value = await f.text(); $("fileName").textContent = f.name; };
   $("gw").textContent = API ? API.replace(/^https?:\/\//, "") : "connects at launch";

@@ -29,7 +29,7 @@
 
     // where the visitor is, for a given scroll progress
     function state(p) {
-      const s = p * T, st = { z: 0, pan: 0, side: 0, room: -1, roomShow: 0, entry: 0, flood: 0, doorOpen: 0, endOpen: 0, fin: 0 };
+      const s = p * T, st = { z: 0, pan: 0, side: 0, room: -1, roomShow: 0, entry: -1, flood: 0, doorOpen: 0, endOpen: 0, fin: 0 };
       if (s < E) {
         const u = s / E; st.entry = u;
         st.z = ramp(u, 0, 0.78) * (D0 - 2.4) + ramp(u, 0.86, 1) * 3.4;
@@ -62,7 +62,7 @@
       const proj = (X, Y, Z) => { const d = Z - camZ; if (d <= 0.05) return null; return [cx + (X * f) / d - yaw * f * 0.35, cy + (Y * f) / d, d]; };
       let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0b0806"); g.addColorStop(0.55, "#120d08"); g.addColorStop(1, "#050403");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const front = st.entry < 1 && st.room < 0 && st.fin === 0 && st.endOpen === 0 ? D0 : ENDZ;
+      const front = st.entry >= 0 && st.entry < 1 ? D0 : ENDZ;
       const fp = proj(0, 0.1, front > camZ ? front : ENDZ);
       if (fp) { g = ctx.createRadialGradient(fp[0], fp[1], 0, fp[0], fp[1], Math.max(W, H) * 0.6); g.addColorStop(0, "rgba(255,214,140,.30)"); g.addColorStop(1, "rgba(255,214,140,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       // floor
@@ -83,8 +83,22 @@
         const lg = ctx.createLinearGradient(q[0][0], 0, q[4][0], 0); lg.addColorStop(0, `rgba(255,222,150,${0.12 + near * 0.22 + on * 0.3})`); lg.addColorStop(1, `rgba(255,222,150,${0.05 + near * 0.12 + on * 0.2})`);
         ctx.fillStyle = lg; ctx.fill();
         ctx.strokeStyle = `rgba(248,213,138,${0.3 + near * 0.6})`; ctx.lineWidth = Math.max(0.8, 2.4 / d); ctx.stroke();
-        const lp = proj(sx * 0.98, -0.95, z);
-        if (lp && d < 14) { ctx.fillStyle = `rgba(243,234,217,${clamp(near * 1.4)})`; const tx = rooms[k].dataset.name.toUpperCase(); ctx.fillText(tx, lp[0] - ctx.measureText(tx).width / 2, lp[1]); }
+        const lp = proj(sx * 0.97, -0.98, z);
+        if (lp && d < 22) {
+          // a brass name plaque above the doorway, sized by distance but never too small to read
+          const a = clamp(near * 1.6 + 0.25), fs = Math.max(13, Math.min(30, 34 / d + 9));
+          const name = rooms[k].dataset.name.toUpperCase(), num = "ROOM " + (k + 1);
+          ctx.font = `700 ${fs}px "Inter Tight", sans-serif`; const w1 = ctx.measureText(name).width;
+          ctx.font = `600 ${fs * 0.55}px "Geist Mono", monospace`; const w2 = ctx.measureText(num).width;
+          const pw = Math.max(w1, w2) + fs * 1.4, ph = fs * 2.35, px = lp[0] - pw / 2, py = lp[1] - ph / 2;
+          ctx.save(); ctx.globalAlpha = a;
+          ctx.shadowColor = "rgba(255,200,110,.55)"; ctx.shadowBlur = 18;
+          ctx.fillStyle = "rgba(22,16,9,.92)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(px, py, pw, ph, 6) : ctx.rect(px, py, pw, ph); ctx.fill();
+          ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = "#e8b75a"; ctx.font = `600 ${fs * 0.55}px "Geist Mono", monospace`; ctx.fillText(num, lp[0] - w2 / 2, py + fs * 0.85);
+          ctx.fillStyle = "#fff4dc"; ctx.font = `700 ${fs}px "Inter Tight", sans-serif`; ctx.fillText(name, lp[0] - w1 / 2, py + fs * 1.95);
+          ctx.restore();
+        }
       }
       // arches spanning the hall
       const firstZ = Math.ceil((camZ + 0.1) / GAP) * GAP;
@@ -106,7 +120,7 @@
         if (open < 0.02) { ctx.fillStyle = "rgba(255,232,170,.9)"; ctx.fillRect(mid - 1.5, 0, 3, H); }
         ctx.restore();
         ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = Math.max(1.5, 5 / (Z - camZ)); path(fr); ctx.stroke();
-        if (label) { const lp = proj(0, -0.95, Z); if (lp) { ctx.font = '500 12px "Geist Mono", monospace'; ctx.fillStyle = "rgba(248,213,138,.9)"; ctx.fillText(label, lp[0] - ctx.measureText(label).width / 2, lp[1]); } }
+        if (label) { const lp = proj(0, -0.95, Z); if (lp) { const fs = Math.max(14, Math.min(34, 40 / (Z - camZ) + 10)); ctx.font = `700 ${fs}px "Inter Tight", sans-serif`; const w = ctx.measureText(label).width, pw = w + fs * 1.4, ph = fs * 1.8; ctx.save(); ctx.shadowColor = "rgba(255,200,110,.6)"; ctx.shadowBlur = 20; ctx.fillStyle = "rgba(22,16,9,.92)"; ctx.fillRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = 1.6; ctx.strokeRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.fillStyle = "#fff4dc"; ctx.fillText(label, lp[0] - w / 2, lp[1] + fs * 0.35); ctx.restore(); } }
         const fl = proj(0, floorY, Z);
         if (fl) { ctx.save(); ctx.translate(fl[0], fl[1]); ctx.scale(1, 0.22); const sp = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.5); sp.addColorStop(0, `rgba(255,220,150,${0.3 + open * 0.4})`); sp.addColorStop(1, "rgba(255,220,150,0)"); ctx.fillStyle = sp; ctx.fillRect(-W, -W, W * 2, W * 2); ctx.restore(); }
       };
@@ -131,7 +145,7 @@
       });
       lines.forEach((el) => { const [a, b] = el.dataset.at.split(",").map(Number); el.classList.toggle("on", st.room < 0 && st.fin === 0 && st.entry >= a && st.entry < b); });
       if (finale) { finale.style.opacity = st.fin; finale.style.visibility = st.fin > 0.01 ? "visible" : "hidden"; finale.style.transform = `scale(${0.94 + st.fin * 0.06})`; }
-      if (hint) hint.style.opacity = st.entry < 0.04 && st.room < 0 ? 1 : 0;
+      if (hint) hint.style.opacity = st.entry >= 0 && st.entry < 0.04 ? 1 : 0;
       if (dots) { dots.classList.toggle("show", st.room >= 0 || st.fin > 0); dots.querySelectorAll("button").forEach((b, k) => b.classList.toggle("here", k === st.room)); }
     }
     const loop = (t) => {

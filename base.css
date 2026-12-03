@@ -315,3 +315,9 @@ select.field{appearance:none;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.journey{height:auto}.jstage{position:relative;height:auto}.jstage canvas.hall{display:none}.room,.finale{position:relative;left:auto;top:auto;margin:20px auto;opacity:1!important;visibility:visible!important;transform:none!important;height:auto}.roomfull{height:80vh}.wl.first{position:relative;opacity:1}}
 .room:not(.roomfull){height:auto;max-height:calc(100vh - 70px - 5vh)}
 .roomfull,.finale{height:calc(100vh - 70px - 5vh)}
+
+/* bolder room labels inside the rooms */
+.rk{font:700 14px var(--mf);letter-spacing:.22em;color:var(--acc2);text-shadow:0 0 18px rgba(240,199,106,.45)}
+.room h2,.finale h2{font-size:clamp(36px,4.2vw,62px);text-shadow:0 2px 24px rgba(0,0,0,.6)}
+.room .rp,.finale .rp{font-size:18.5px;color:#cfc2aa}
+.jdots button{font-weight:700;font-size:11.5px;color:var(--ink)}

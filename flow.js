@@ -11,7 +11,7 @@
     const P = (k) => [NODES[k][0] * W, NODES[k][1] * H];
     const rnd = (a, b) => a + Math.random() * (b - a);
     function build() {
-      DPR = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+      DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       const n = W < 700 ? 90 : 170;
       threads = Array.from({ length: n }, (_, i) => {

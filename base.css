@@ -277,3 +277,41 @@ select.field{appearance:none;cursor:pointer}
 /* stepping through the door: the room begins in the same light, then settles into the dark */
 .walk + .ihero::after{content:"";position:absolute;left:0;right:0;top:0;height:55vh;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,236,196,1) 0%,rgba(255,236,196,.55) 30%,rgba(255,236,196,0) 100%)}
 .walk + .ihero{padding-top:18vh}
+
+/* the journey: one walk through a gallery of rooms */
+.journey{position:relative;height:1500vh;padding:0;z-index:2}
+.jstage{position:sticky;top:0;height:100vh;overflow:hidden}
+.jstage canvas.hall{position:absolute;inset:0;width:100%;height:100%;display:block}
+.room,.finale{position:absolute;left:50%;top:calc(70px + 2vh);width:min(1180px,calc(100vw - 32px));margin-left:calc(min(1180px,calc(100vw - 32px)) / -2);height:calc(100vh - 70px - 5vh);overflow:auto;overscroll-behavior:contain;
+  padding:34px 40px 30px;border:1px solid var(--line2);border-radius:300px 300px 10px 10px / 70px 70px 10px 10px;background:linear-gradient(180deg,rgba(26,19,11,.94),rgba(12,9,6,.96));box-shadow:0 0 0 1px rgba(240,199,106,.08),0 40px 120px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,226,160,.12);
+  opacity:0;visibility:hidden;will-change:transform,opacity;scrollbar-width:thin;scrollbar-color:rgba(217,164,65,.3) transparent}
+.room::before{content:"";position:absolute;left:50%;top:-1px;width:120px;margin-left:-60px;height:3px;background:var(--acc);box-shadow:0 0 20px var(--acc);border-radius:3px}
+.rk{font:500 11.5px var(--mf);letter-spacing:.24em;text-transform:uppercase;color:var(--acc);text-align:center;margin-bottom:14px}
+.room h2,.finale h2{font-size:clamp(32px,3.6vw,52px);margin:0 0 10px;text-align:center}.room .rp,.finale .rp{color:var(--mute);text-align:center;max-width:720px;margin:0 auto 22px;font-size:17px}
+.room .proof h2,.room .proof .rp{text-align:left;margin-left:0}
+.room .flow{height:360px}.room .stages{margin-top:14px}.room .st{padding-top:16px}.room .st i{font-size:26px}.room .st p{font-size:14px}
+.room .wall{height:220px}.room .wallh{margin:22px 0 10px}.room .cmp{height:300px}.room .faq summary{font-size:22px}
+.room .tile{min-height:0}.room .cards .card{padding:20px 18px}.room .cards h3{font-size:22px}
+.room .rv,.room .w,.room .split .w{opacity:1;transform:none;filter:none}
+/* room 1: the iris fills the room */
+.roomfull{padding:0;overflow:hidden}.roomfull canvas#iris{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.roomfull .rk{position:relative;z-index:2;margin-top:28px}
+.roomfull .rin{position:absolute;left:44px;top:70px;bottom:30px;width:min(560px,55%);z-index:2;display:flex;flex-direction:column;justify-content:center;gap:4px;pointer-events:none}
+.roomfull .rin a,.roomfull .rin .btn{pointer-events:auto}.roomfull .rin h2{text-align:left;font-size:clamp(36px,4vw,60px);margin:14px 0 12px;text-shadow:0 4px 30px rgba(0,0,0,.9)}
+.roomfull .rin .lede{font-size:17px;margin:0 0 18px;text-shadow:0 2px 20px rgba(0,0,0,.9)}.roomfull .cta{display:flex;gap:12px;flex-wrap:wrap}
+.roomfull .hud{margin-top:22px}.roomfull .hud div{padding:9px 13px}.roomfull .hud b{font-size:13px}.roomfull .note{margin-top:12px;font-size:11.5px}
+.roomfull::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(12,9,6,.92) 0%,rgba(12,9,6,.6) 40%,rgba(12,9,6,0) 62%)}
+.finale{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:400px 400px 10px 10px / 120px 120px 10px 10px}
+.finale .cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+/* room map on the right edge */
+.jdots{position:absolute;right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:5;opacity:0;transition:opacity .5s;pointer-events:none}
+.jdots.show{opacity:1;pointer-events:auto}
+.jdots button{display:flex;align-items:center;justify-content:flex-end;gap:8px;background:none;border:0;cursor:pointer;padding:2px;color:var(--mute);font:500 10.5px var(--mf);letter-spacing:.12em;text-transform:uppercase}
+.jdots button span{opacity:0;transition:opacity .3s}.jdots button:hover span,.jdots button.here span{opacity:1}
+.jdots i{width:7px;height:7px;border-radius:50%;border:1px solid var(--acc);display:block}.jdots button.here i{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+@media(max-width:1100px){.jdots{display:none}}
+@media(max-width:900px){.room,.finale{padding:24px 18px;border-radius:160px 160px 8px 8px / 40px 40px 8px 8px}.room .flow{height:300px}
+ .roomfull .rin{left:18px;right:18px;width:auto;top:auto;bottom:18px;justify-content:flex-end}.roomfull::after{background:linear-gradient(0deg,rgba(12,9,6,.95) 0%,rgba(12,9,6,.7) 55%,rgba(12,9,6,0) 80%)}.roomfull .hud{display:none}}
+@media(prefers-reduced-motion:reduce){.journey{height:auto}.jstage{position:relative;height:auto}.jstage canvas.hall{display:none}.room,.finale{position:relative;left:auto;top:auto;margin:20px auto;opacity:1!important;visibility:visible!important;transform:none!important;height:auto}.roomfull{height:80vh}.wl.first{position:relative;opacity:1}}
+.room:not(.roomfull){height:auto;max-height:calc(100vh - 70px - 5vh)}
+.roomfull,.finale{height:calc(100vh - 70px - 5vh)}

@@ -42,7 +42,7 @@ let W, H, DPR, cx, cy, R, parts = [], tags = [], beams = [], aperture = 0.32, ap
 const LET = "abcdefghijklmnopqrstuvwxyz", HEX = "0123456789abcdef";
 const WORDS = ["source", "salary", "term sheet", "vault.sol", "diagnosis", "roadmap", "patent", "payroll", "draft", "customer list", "board memo", "fix", "keys", "pitch", "audit", "contract"];
 function fit() {
-  DPR = Math.min(2, devicePixelRatio || 1); const r = cv.getBoundingClientRect(); W = r.width; H = r.height;
+  DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight;
   cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const wide = W > 1000; cx = wide ? W * 0.68 : W * 0.5; cy = wide ? H * 0.5 : H * 0.36; R = Math.min(wide ? W * 0.17 : W * 0.3, H * 0.27);
   const n = Math.round(Math.min(1600, (W * H) / 900)); parts = Array.from({ length: n }, () => spawn(true));

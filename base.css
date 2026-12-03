@@ -1,5 +1,5 @@
 :root{--bg:#0b0907;--bg2:#120f0b;--panel:rgba(22,18,14,.78);--ink:#f3ead9;--mute:#a99c86;--dim:#6b6050;--acc:#d9a441;--acc2:#f0c76a;--rc:217,164,65;--line:rgba(217,164,65,.13);--line2:rgba(217,164,65,.28);--ok:#9fd38a;--bad:#ff8a7a;--hf:"Instrument Serif",Georgia,serif;--bf:"Inter Tight",system-ui,sans-serif;--mf:"Geist Mono",ui-monospace,monospace}
-*{box-sizing:border-box}html{scroll-behavior:smooth;overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--bf);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}html{scroll-behavior:smooth;overflow-x:clip}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--bf);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}::selection{background:rgba(var(--rc),.35)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 32px}
 #grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -259,3 +259,21 @@ select.field{appearance:none;cursor:pointer}
 .answer pre{background:rgba(11,9,7,.8);border:1px solid var(--line);border-radius:4px;padding:14px 16px;overflow-x:auto;margin:0 0 14px}
 .answer pre code{background:none;padding:0;color:var(--ink);white-space:pre}
 .answer hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+
+/* the way in */
+.walk{position:relative;height:420vh;z-index:2}
+.walkstage{position:sticky;top:0;height:100vh;overflow:hidden}
+.walkstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wl{position:absolute;left:0;right:0;top:15vh;text-align:center;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s;pointer-events:none;text-shadow:0 4px 30px rgba(0,0,0,.85)}
+.wl.on{opacity:1;transform:none}
+.wl h1{font-size:clamp(46px,6.6vw,100px);margin:18px auto 16px;max-width:1100px}
+.wl h2{font-size:clamp(38px,5vw,76px);margin:0 auto 12px;max-width:1000px}
+.wl p{color:var(--mute);font-size:20px;margin:0}
+.walkhint{position:absolute;left:0;right:0;bottom:5vh;text-align:center;font:500 12px var(--mf);letter-spacing:.3em;color:var(--mute);text-transform:uppercase;transition:opacity .5s;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.walk{height:100vh}.wl.first{opacity:1;transform:none}}
+
+.walk{padding:0}
+/* stepping through the door: the room begins in the same light, then settles into the dark */
+.walk + .ihero::after{content:"";position:absolute;left:0;right:0;top:0;height:55vh;z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,236,196,1) 0%,rgba(255,236,196,.55) 30%,rgba(255,236,196,0) 100%)}
+.walk + .ihero{padding-top:18vh}

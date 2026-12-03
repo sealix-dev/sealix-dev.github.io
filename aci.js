@@ -110,11 +110,12 @@ export async function openField({ x25519 }, myPriv, blobHex, aadObj) {
 }
 
 // Build a sealed chat request. Returns the wire body, headers, and the plain body hash the receipt should carry.
-export async function buildRun(noble, report, myPub, { model, messages, max_tokens = 1500 }) {
+export async function buildRun(noble, report, myPub, { model, messages, max_tokens = 1500, stream = false }) {
   const k = report.attestation.workload_keyset.e2ee_public_keys.find((x) => x.algo === "x25519-aes-256-gcm-hkdf-sha256");
   const nonce = hex(rand(32)), ts = Math.floor(Date.now() / 1000);
   const plain = { model, messages, max_tokens, provider: { aci_verified: true } };
   const wire = { model, messages: [], max_tokens, provider: { aci_verified: true } };
+  if (stream) { plain.stream = true; wire.stream = true; }
   for (let i = 0; i < messages.length; i++) {
     const aad = { purpose: "aci.e2ee.request.v2", algo: k.algo, model, field: `messages.${i}.content`, nonce, ts };
     wire.messages.push({ role: messages[i].role, content: await sealField(noble, k.public_key, messages[i].content, aad) });
@@ -139,3 +140,41 @@ export async function openAnswer(noble, myPriv, responseText, ctx) {
   }
   return out;
 }
+
+// Open one streamed chunk (an SSE "data:" line already parsed as JSON). Returns the text it adds.
+export async function openChunk(noble, myPriv, chunk, ctx) {
+  const out = { content: "", reasoning: "", finish: "" };
+  for (const c of chunk.choices || []) {
+    const idx = c.index ?? 0, d = c.delta || {};
+    if (c.finish_reason) out.finish = c.finish_reason;
+    for (const f of ["content", "reasoning_content", "reasoning"]) {
+      if (typeof d[f] !== "string" || !d[f]) continue;
+      const aad = { purpose: "aci.e2ee.response.v2", algo: ctx.algo, model: ctx.model, id: chunk.id ?? "", field: `choices.${idx}.delta.${f}`, nonce: ctx.nonce, ts: ctx.ts };
+      const txt = await openField(noble, myPriv, d[f], aad);
+      if (f === "content") out.content += txt; else out.reasoning += txt;
+    }
+  }
+  return out;
+}
+export const isStream = (text) => /^\s*(data:|:|event:)/.test(text);
+export function sseEvents(text) {
+  const ev = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.startsWith("data:")) continue;
+    const d = line.slice(5).trim();
+    if (!d || d === "[DONE]") continue;
+    try { ev.push(JSON.parse(d)); } catch {}
+  }
+  return ev;
+}
+// Open a whole stored stream (used when reopening a past run).
+export async function openStreamText(noble, myPriv, text, ctx) {
+  const out = { content: "", reasoning: "", finish: "" };
+  for (const ch of sseEvents(text)) {
+    if (ch.error) throw new Error(ch.error.message || "the enclave reported an error");
+    const o = await openChunk(noble, myPriv, ch, ctx);
+    out.content += o.content; out.reasoning += o.reasoning; if (o.finish) out.finish = o.finish;
+  }
+  return out;
+}
+export async function openAny(noble, myPriv, text, ctx) { return isStream(text) ? openStreamText(noble, myPriv, text, ctx) : openAnswer(noble, myPriv, text, ctx); }

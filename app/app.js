@@ -126,15 +126,40 @@ async function startRun() {
     if (S.checks.some((c) => c.ok === false)) throw new Error("the enclave's proof did not pass, nothing was sent");
     steps(++i);
     const priv = keyFor(S.wallet), pub = x25519.getPublicKey(priv);
-    const run = await A.buildRun(noble, S.att.report, pub, { model, messages: [{ role: "system", content: kind.sys }, { role: "user", content }], max_tokens: 4000 });
+    const run = await A.buildRun(noble, S.att.report, pub, { model, messages: [{ role: "system", content: kind.sys }, { role: "user", content }], max_tokens: 4000, stream: true });
     steps(++i);
-    const r = await api("/v1/run", { method: "POST", headers: run.headers, body: run.wire }), text = await r.text();
-    if (!r.ok) { let m = text; try { m = JSON.parse(text).error.message; } catch {} throw new Error(m); }
+    const r = await api("/v1/run", { method: "POST", headers: run.headers, body: run.wire });
+    if (!r.ok) { const t = await r.text(); let m = t; try { m = JSON.parse(t).error.message; } catch {} throw new Error(m); }
+    const id = r.headers.get("x-run-id");
+    // read the sealed stream, open each piece in this tab as it arrives
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let full = "", buf = "", ans = { content: "", reasoning: "", finish: "" }, opened = false;
+    const show = () => ($("answer").textContent = ans.content || (ans.reasoning ? "Thinking…\n\n" + ans.reasoning.slice(-1500) : "Waiting for the first words…"));
+    show();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const piece = dec.decode(value, { stream: true }); full += piece; buf += piece;
+      const lines = buf.split(/\r?\n/); buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const d = line.slice(5).trim(); if (!d || d === "[DONE]") continue;
+        let ch; try { ch = JSON.parse(d); } catch { continue; }
+        if (ch.error) throw new Error(ch.error.message || "the enclave reported an error");
+        const o = await A.openChunk(noble, priv, ch, run.ctx);
+        ans.content += o.content; ans.reasoning += o.reasoning; if (o.finish) ans.finish = o.finish;
+        if (!opened && (o.content || o.reasoning)) { opened = true; steps(++i); }
+        show();
+      }
+    }
+    full += dec.decode();
+    if (!opened) steps(++i);
+    $("answer").textContent = answerText(ans);
     steps(++i);
-    $("answer").textContent = answerText(await A.openAnswer(noble, priv, text, run.ctx));
-    steps(++i);
-    const id = r.headers.get("x-run-id"), rc = await (await api(`/v1/runs/${id}/receipt`)).json();
-    $("rcChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, run.plainBody, text));
+    let rc = null;
+    for (let k = 0; k < 6 && !rc; k++) { await new Promise((ok) => setTimeout(ok, k ? 2000 : 800)); const rr = await api(`/v1/runs/${id}/receipt`); if (rr.ok) rc = await rr.json(); }
+    if (!rc) throw new Error("the answer is here, but the receipt is not ready yet. Open it later from Receipts.");
+    $("rcChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, run.plainBody, full));
     $("rcDl").onclick = () => download(`receipt-${id}.json`, JSON.stringify(rc, null, 2));
     steps(STEPS.length); refreshMe();
   } catch (e) { steps(i, true); $("answer").textContent = "Stopped: " + (e.message || e); }
@@ -152,7 +177,7 @@ async function openRun(id) {
   try {
     const rec = await (await api("/v1/runs/" + id)).json(), priv = keyFor(S.wallet);
     if (rec.ctx.client_pub !== A.hex(x25519.getPublicKey(priv))) throw new Error("this run was sealed to a key from another browser. Only that browser can open it.");
-    $("rvAnswer").textContent = answerText(await A.openAnswer(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts }));
+    $("rvAnswer").textContent = answerText(await A.openAny(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts }));
     await proof(); const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
     $("rvChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response));
   } catch (e) { $("rvAnswer").textContent = "Could not open: " + (e.message || e); }

@@ -284,7 +284,7 @@ function wire(root) {
   root.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openRun(b.dataset.open)));
 }
 export function initApp() {
-  $("side").innerHTML = VIEWS.map(([g, vs]) => `<div class="sg"><em>${g}</em>${vs.map(([v, n]) => `<button data-v="${v}">${n}${v === "holder" ? '<i class="soon">after launch</i>' : ""}</button>`).join("")}</div>`).join("");
+  $("side").innerHTML = VIEWS.map(([g, vs]) => `<div class="sg"><em>${g}</em>${vs.map(([v, n]) => `<button data-v="${v}">${n}${v === "holder" ? '<i class="soon">token live</i>' : ""}</button>`).join("")}</div>`).join("");
   $("side").querySelectorAll("button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
   $("kinds").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="kind" data-k="${k}"><b>${esc(t.name)}</b><span>${esc(t.tag)}</span></button>`).join("");
   document.querySelectorAll(".kind").forEach((b) => (b.onclick = () => pickKind(b.dataset.k)));

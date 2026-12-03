@@ -11,7 +11,7 @@
   nav.querySelector(".mnav").onclick = () => document.body.classList.toggle("mopen");
   const fx = document.createElement("div"); fx.innerHTML = '<div id="grain"></div><div id="glow"></div><div id="bar"></div>'; document.body.prepend(...fx.children);
   const foot = document.createElement("footer");
-  foot.innerHTML = `<div class="wrap"><span>${BRAND} · sealed agent runs · enclave by Phala Confidential AI, Intel TDX</span><span>every check on this site runs in your browser · <a href="https://x.com/sealix_dev" target="_blank" rel="noopener">X @sealix_dev</a> · <a href="https://github.com/sealix-dev" target="_blank" rel="noopener">GitHub</a></span></div>`;
+  foot.innerHTML = `<div class="wrap"><span>${BRAND} · sealed agent runs · enclave by Phala Confidential AI, Intel TDX</span><span>$SEALIX · <span class="mono">0xc13c…36a5</span> · every check on this site runs in your browser · <a href="https://x.com/sealix_dev" target="_blank" rel="noopener">X @sealix_dev</a> · <a href="https://github.com/sealix-dev" target="_blank" rel="noopener">GitHub</a></span></div>`;
   document.body.appendChild(foot);
   const reveal = (root = document) => {
   // word split
@@ -27,5 +27,6 @@
   addEventListener("pointermove", (e) => { glow.style.left = e.clientX + "px"; glow.style.top = e.clientY + "px"; }, { passive: true });
   const sc = () => { const h = document.documentElement.scrollHeight - innerHeight; bar.style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%"; };
   addEventListener("scroll", sc, { passive: true }); sc();
+  document.addEventListener("click", async (e) => { const b = e.target.closest("[data-copy]"); if (!b) return; const t = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; } catch { b.textContent = "Select it"; } setTimeout(() => (b.textContent = t), 1400); });
   window.CL = { BRAND, ROOT, reveal, setHere: (s) => nav.querySelectorAll(".links a").forEach((a) => a.classList.toggle("here", a.dataset.s === s)) };
 })();

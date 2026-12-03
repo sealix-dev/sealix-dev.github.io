@@ -329,3 +329,7 @@ nav .soc a:hover{border-color:var(--acc);background:rgba(var(--rc),.1)}
 nav .soc svg{width:16px;height:16px;fill:currentColor}
 @media(max-width:900px){nav .soc{margin-left:auto}nav .soc a{width:34px;height:34px}.mnav{margin-left:8px}}
 @media(max-width:900px){nav .mnav{margin-left:8px!important}}
+
+.tokline{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:28px;padding:12px 16px;border:1px solid var(--line2);border-radius:4px;background:rgba(11,9,7,.6);max-width:100%}
+.tokline span{font:500 12px var(--mf);letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.tokline code{font:400 13px var(--mf);color:var(--ink);word-break:break-all}

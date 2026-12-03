@@ -12,13 +12,13 @@ const short = (a, x = 6, y = 4) => (a ? String(a).slice(0, x) + "…" + String(a
 const mname = (id) => String(id || "").split("/").pop();
 const when = (s) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
-const MODELS = [["z-ai/glm-5.3", "GLM 5.3 · strongest"], ["qwen/qwen3.8-27b", "Qwen 3.8 27B · fast"], ["deepseek/deepseek-v4-flash-0731", "DeepSeek V4 Flash · long files"]];
+const MODELS = [["deepseek/deepseek-v4-flash-0731", "DeepSeek V4 Flash · fast, long files"], ["qwen/qwen3.8-27b", "Qwen 3.8 27B · balanced"], ["z-ai/glm-5.3", "GLM 5.3 · deep thinking, slower"]];
 const TEMPLATES = {
-  review: { name: "Code review", tag: "code", model: "z-ai/glm-5.3", desc: "Bugs first, then risks, then small fixes.", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
-  audit: { name: "Contract audit", tag: "solidity", model: "z-ai/glm-5.3", desc: "Findings by severity, each with an exploit path and a fix.", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
+  review: { name: "Code review", tag: "code", model: "deepseek/deepseek-v4-flash-0731", desc: "Bugs first, then risks, then small fixes.", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
+  audit: { name: "Contract audit", tag: "solidity", model: "deepseek/deepseek-v4-flash-0731", desc: "Findings by severity, each with an exploit path and a fix.", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
   doc: { name: "Document brief", tag: "docs", model: "deepseek/deepseek-v4-flash-0731", desc: "Summary, key numbers, red flags, open questions.", sys: "You are an analyst working inside a sealed enclave. Read the document you are given and return: a five-line summary, the key numbers, the risks or red flags, and open questions. Quote exact figures." },
-  pitch: { name: "Pitch review", tag: "founders", model: "z-ai/glm-5.3", desc: "How an investor would read your deck, and what to fix.", sys: "You are an experienced investor working inside a sealed enclave. Read the pitch or deck text you are given. Say what is strong, what an investor will doubt, which numbers are missing, and the five changes that matter most." },
-  tokenomics: { name: "Tokenomics check", tag: "crypto", model: "z-ai/glm-5.3", desc: "Supply, unlocks and fees, checked for traps.", sys: "You are a token-design reviewer working inside a sealed enclave. Review the tokenomics you are given: supply, allocations, vesting and unlocks, fees and taxes, and who can change what. Point out sell pressure, hidden control and anything that would worry a buyer." },
+  pitch: { name: "Pitch review", tag: "founders", model: "deepseek/deepseek-v4-flash-0731", desc: "How an investor would read your deck, and what to fix.", sys: "You are an experienced investor working inside a sealed enclave. Read the pitch or deck text you are given. Say what is strong, what an investor will doubt, which numbers are missing, and the five changes that matter most." },
+  tokenomics: { name: "Tokenomics check", tag: "crypto", model: "deepseek/deepseek-v4-flash-0731", desc: "Supply, unlocks and fees, checked for traps.", sys: "You are a token-design reviewer working inside a sealed enclave. Review the tokenomics you are given: supply, allocations, vesting and unlocks, fees and taxes, and who can change what. Point out sell pressure, hidden control and anything that would worry a buyer." },
   hr: { name: "People data", tag: "hr", model: "qwen/qwen3.8-27b", desc: "Salary bands, reviews or survey answers, summarised privately.", sys: "You are a people-analytics assistant working inside a sealed enclave. Summarise the HR data you are given: patterns, outliers and fairness concerns. Never repeat personal identifiers in your answer." },
   incident: { name: "Incident notes", tag: "security", model: "qwen/qwen3.8-27b", desc: "Logs or notes turned into a timeline and next steps.", sys: "You are an incident responder working inside a sealed enclave. From the logs or notes you are given, build a timeline, the likely root cause, what was exposed, and the next steps in order." },
   ask: { name: "Anything", tag: "general", model: "qwen/qwen3.8-27b", desc: "A private question nobody else will see.", sys: "You are a helpful assistant working inside a sealed enclave. Nobody but the user can read this conversation. Answer clearly." },
@@ -101,6 +101,11 @@ async function dash() {
 }
 const runRow = (r) => `<button class="runrow" data-open="${esc(r.id)}"><span class="mono">${when(r.at)}</span><span>${esc(mname(r.model))}</span><span class="mono">${esc(r.receipt_id || "no receipt")}</span><span class="go">Open →</span></button>`;
 
+function answerText(a) {
+  if (a.content && a.content.trim()) return a.content;
+  if (a.reasoning && a.reasoning.trim()) return "The model only returned its reasoning" + (a.finish === "length" ? " before it ran out of room" : "") + ":\n\n" + a.reasoning;
+  return a.finish === "length" ? "The model used all its room thinking and wrote no answer. Try again with DeepSeek V4 Flash, or a shorter task." : "(empty answer)";
+}
 // ---------- new run ----------
 const STEPS = ["Checking the enclave's proof", "Sealing your task in this tab", "The agent is working inside the enclave", "Opening the sealed answer", "Checking the enclave's receipt"];
 function steps(i, bad) { $("steps").innerHTML = STEPS.map((s, k) => `<li class="done ${k < i ? "ok" : k === i ? (bad ? "bad" : "info") : ""}" style="opacity:${k <= i ? 1 : 0.35}"><span class="ic">${k < i ? "✓" : k === i ? (bad ? "✗" : "…") : ""}</span><div><b>${s}</b></div></li>`).join(""); }
@@ -121,12 +126,12 @@ async function startRun() {
     if (S.checks.some((c) => c.ok === false)) throw new Error("the enclave's proof did not pass, nothing was sent");
     steps(++i);
     const priv = keyFor(S.wallet), pub = x25519.getPublicKey(priv);
-    const run = await A.buildRun(noble, S.att.report, pub, { model, messages: [{ role: "system", content: kind.sys }, { role: "user", content }], max_tokens: 3000 });
+    const run = await A.buildRun(noble, S.att.report, pub, { model, messages: [{ role: "system", content: kind.sys }, { role: "user", content }], max_tokens: 4000 });
     steps(++i);
     const r = await api("/v1/run", { method: "POST", headers: run.headers, body: run.wire }), text = await r.text();
     if (!r.ok) { let m = text; try { m = JSON.parse(text).error.message; } catch {} throw new Error(m); }
     steps(++i);
-    $("answer").textContent = (await A.openAnswer(noble, priv, text, run.ctx)).content || "(empty answer)";
+    $("answer").textContent = answerText(await A.openAnswer(noble, priv, text, run.ctx));
     steps(++i);
     const id = r.headers.get("x-run-id"), rc = await (await api(`/v1/runs/${id}/receipt`)).json();
     $("rcChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, run.plainBody, text));
@@ -147,7 +152,7 @@ async function openRun(id) {
   try {
     const rec = await (await api("/v1/runs/" + id)).json(), priv = keyFor(S.wallet);
     if (rec.ctx.client_pub !== A.hex(x25519.getPublicKey(priv))) throw new Error("this run was sealed to a key from another browser. Only that browser can open it.");
-    $("rvAnswer").textContent = (await A.openAnswer(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts })).content;
+    $("rvAnswer").textContent = answerText(await A.openAnswer(noble, priv, rec.response, { algo: "x25519-aes-256-gcm-hkdf-sha256", model: rec.model, nonce: rec.ctx.nonce, ts: rec.ctx.ts }));
     await proof(); const rc = await (await api(`/v1/runs/${id}/receipt`)).json();
     $("rvChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response));
   } catch (e) { $("rvAnswer").textContent = "Could not open: " + (e.message || e); }

@@ -126,9 +126,10 @@ export async function buildRun(noble, report, myPub, { model, messages, max_toke
 // Open the answer of a buffered chat response.
 export async function openAnswer(noble, myPriv, responseText, ctx) {
   const r = JSON.parse(responseText);
-  const out = { id: r.id, content: "", reasoning: "" };
+  const out = { id: r.id, content: "", reasoning: "", finish: "" };
   for (const c of r.choices || []) {
     const idx = c.index ?? 0, m = c.message || {};
+    if (c.finish_reason) out.finish = c.finish_reason;
     for (const f of ["content", "reasoning_content", "reasoning"]) {
       if (typeof m[f] !== "string" || !m[f]) continue;
       const aad = { purpose: "aci.e2ee.response.v2", algo: ctx.algo, model: ctx.model, id: r.id ?? "", field: `choices.${idx}.message.${f}`, nonce: ctx.nonce, ts: ctx.ts };

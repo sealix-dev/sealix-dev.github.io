@@ -37,8 +37,10 @@
       } else if (s < E + N) {
         const k = Math.floor(s - E), u = s - E - k, z0 = D0 + 1 + k * SEG;
         st.room = k; st.side = rooms[k].dataset.side === "left" ? -1 : 1;
-        st.z = z0 + ramp(u, 0, 0.3) * SEG * 0.5 + ramp(u, 0.9, 1) * SEG * 0.5;
-        st.pan = ramp(u, 0.28, 0.42) * (1 - ramp(u, 0.8, 0.92));
+        // walk slowly most of the way, turn to look, a short look, turn back, keep walking
+        const glide = (v, a, b) => clamp((v - a) / (b - a));
+        st.z = z0 + glide(u, 0, 0.42) * SEG * 0.5 + glide(u, 0.68, 1) * SEG * 0.5;
+        st.pan = ramp(u, 0.36, 0.46) * (1 - ramp(u, 0.6, 0.7));
         st.roomShow = st.pan;
         if (k === 0) st.flood = 1 - ramp(u, 0, 0.18);
       } else {
@@ -78,12 +80,22 @@
         const sx = rooms[k].dataset.side === "left" ? -WALL : WALL, z0 = z - 0.55, z1 = z + 0.55, top = -0.15;
         const q = [proj(sx, floorY, z0), proj(sx, top, z0), proj(sx, -0.75, z), proj(sx, top, z1), proj(sx, floorY, z1)];
         if (q.some((v) => !v)) continue;
-        const near = clamp(2.2 / d), on = st.room === k ? 0.5 + st.pan * 0.5 : 0;
+        const near = clamp(2.2 / d), on = st.room === k ? st.pan : 0;
+        // light spilling from under the door onto the floor
+        const fl = proj(sx * 0.92, floorY, z);
+        if (fl) { ctx.save(); ctx.translate(fl[0], fl[1]); ctx.scale(1, 0.3); const rr = Math.max(30, 260 / d); const sp = ctx.createRadialGradient(0, 0, 0, 0, 0, rr); sp.addColorStop(0, `rgba(255,214,140,${0.18 + near * 0.25 + on * 0.4})`); sp.addColorStop(1, "rgba(255,214,140,0)"); ctx.fillStyle = sp; ctx.fillRect(-rr, -rr, rr * 2, rr * 2); ctx.restore(); }
+        // the door leaf: dark brass, with a thin line of light at its seam and edges
         path(q); ctx.closePath();
-        const lg = ctx.createLinearGradient(q[0][0], 0, q[4][0], 0); lg.addColorStop(0, `rgba(255,222,150,${0.12 + near * 0.22 + on * 0.3})`); lg.addColorStop(1, `rgba(255,222,150,${0.05 + near * 0.12 + on * 0.2})`);
+        const lg = ctx.createLinearGradient(q[0][0], 0, q[4][0], 0);
+        lg.addColorStop(0, `rgba(${74 + on * 120},${53 + on * 100},${23 + on * 60},.97)`); lg.addColorStop(0.5, `rgba(${37 + on * 150},${26 + on * 120},${11 + on * 80},.97)`); lg.addColorStop(1, `rgba(${61 + on * 120},${44 + on * 100},${19 + on * 60},.97)`);
         ctx.fillStyle = lg; ctx.fill();
-        ctx.strokeStyle = `rgba(248,213,138,${0.3 + near * 0.6})`; ctx.lineWidth = Math.max(0.8, 2.4 / d); ctx.stroke();
-        const lp = proj(sx * 0.97, -0.98, z);
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        const sTop = proj(sx, -0.7, z), sBot = proj(sx, floorY, z);
+        if (sTop && sBot) { ctx.strokeStyle = `rgba(255,226,160,${0.35 + near * 0.5})`; ctx.lineWidth = Math.max(1, 3 / d); ctx.beginPath(); ctx.moveTo(sTop[0], sTop[1]); ctx.lineTo(sBot[0], sBot[1]); ctx.stroke(); }
+        ctx.restore();
+        path(q); ctx.closePath();
+        ctx.strokeStyle = `rgba(248,213,138,${0.4 + near * 0.55})`; ctx.lineWidth = Math.max(1, 3 / d); ctx.stroke();
+        const lp = proj(sx * 0.99, 0.18, z);   // on the door itself, at eye height
         if (lp && d < 22) {
           // a brass name plaque above the doorway, sized by distance but never too small to read
           const a = clamp(near * 1.6 + 0.25), fs = Math.max(13, Math.min(30, 34 / d + 9));
@@ -120,7 +132,7 @@
         if (open < 0.02) { ctx.fillStyle = "rgba(255,232,170,.9)"; ctx.fillRect(mid - 1.5, 0, 3, H); }
         ctx.restore();
         ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = Math.max(1.5, 5 / (Z - camZ)); path(fr); ctx.stroke();
-        if (label) { const lp = proj(0, -0.95, Z); if (lp) { const fs = Math.max(14, Math.min(34, 40 / (Z - camZ) + 10)); ctx.font = `700 ${fs}px "Inter Tight", sans-serif`; const w = ctx.measureText(label).width, pw = w + fs * 1.4, ph = fs * 1.8; ctx.save(); ctx.shadowColor = "rgba(255,200,110,.6)"; ctx.shadowBlur = 20; ctx.fillStyle = "rgba(22,16,9,.92)"; ctx.fillRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = 1.6; ctx.strokeRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.fillStyle = "#fff4dc"; ctx.fillText(label, lp[0] - w / 2, lp[1] + fs * 0.35); ctx.restore(); } }
+        if (label) { const lp = proj(0, 0.3, Z); if (lp) { const fs = Math.max(14, Math.min(34, 40 / (Z - camZ) + 10)); ctx.font = `700 ${fs}px "Inter Tight", sans-serif`; const w = ctx.measureText(label).width, pw = w + fs * 1.4, ph = fs * 1.8; ctx.save(); ctx.shadowColor = "rgba(255,200,110,.6)"; ctx.shadowBlur = 20; ctx.fillStyle = "rgba(22,16,9,.92)"; ctx.fillRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(248,213,138,.95)"; ctx.lineWidth = 1.6; ctx.strokeRect(lp[0] - pw / 2, lp[1] - ph / 2, pw, ph); ctx.fillStyle = "#fff4dc"; ctx.fillText(label, lp[0] - w / 2, lp[1] + fs * 0.35); ctx.restore(); } }
         const fl = proj(0, floorY, Z);
         if (fl) { ctx.save(); ctx.translate(fl[0], fl[1]); ctx.scale(1, 0.22); const sp = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.5); sp.addColorStop(0, `rgba(255,220,150,${0.3 + open * 0.4})`); sp.addColorStop(1, "rgba(255,220,150,0)"); ctx.fillStyle = sp; ctx.fillRect(-W, -W, W * 2, W * 2); ctx.restore(); }
       };
@@ -151,7 +163,7 @@
     const loop = (t) => {
       if (me !== gen || !cv.isConnected) return;
       const r = sec.getBoundingClientRect(), target = still ? 0 : clamp(-r.top / (span() || 1));
-      p += (target - p) * 0.14; if (Math.abs(target - p) < 0.0002) p = target;
+      p += (target - p) * 0.07; if (Math.abs(target - p) < 0.0002) p = target;
       const st = state(p); draw(t, st); place(st);
       requestAnimationFrame(loop);
     };

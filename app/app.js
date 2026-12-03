@@ -61,7 +61,7 @@ async function refreshMe() {
   const r = await api("/v1/me").catch(() => null);
   if (!r || r.status === 401) { signOut(); return; }
   S.me = await r.json();
-  $("who").innerHTML = `<b>${short(S.me.wallet)}</b><span>${S.me.runs_left} of ${S.me.daily_free_runs} runs left today</span>`;
+  $("who").innerHTML = `<b>${short(S.me.wallet)}</b><span>${S.me.runs_left} of ${S.me.daily_free_runs} runs left today${S.me.holder?.tier ? " · holder tier " + S.me.holder.tier : ""}</span>`;
   document.body.classList.add("signed");
 }
 function renderSignedOut() { document.body.classList.remove("signed"); S.me = null; $("who").innerHTML = "<span>not signed in</span>"; }
@@ -275,7 +275,17 @@ async function modelsView() {
   $("mTable").innerHTML = `<table class="mt"><thead><tr><th>Model</th><th>In</th><th>Out</th><th>$ in / 1M</th><th>$ out / 1M</th><th>Context</th><th>TEE</th></tr></thead><tbody>${list.map((m) => `<tr><td>${esc(m.id)}</td><td>${esc((m.input_modalities || []).join(", "))}</td><td>${esc((m.output_modalities || []).join(", "))}</td><td>${price(m.pricing?.prompt)}</td><td>${price(m.pricing?.completion)}</td><td>${(m.context_length || 0).toLocaleString()}</td><td>${m.is_tee ? "yes" : "no"}</td></tr>`).join("")}</tbody></table>`;
   $("mCount").textContent = `${list.length} of ${ms.length} models`;
 }
-function holder() {}
+async function holder() {
+  const el = $("tierBox"); if (!el) return;
+  let tiers = null, me = S.me;
+  try { if (API) { const g = await (await fetch(API + "/v1")).json(); tiers = g.holder_tiers; } } catch {}
+  tiers ||= [{ hold: 1000000, runs: 30 }, { hold: 10000000, runs: 100 }];
+  const base = me?.holder?.base ?? 10, fmt = (n) => Number(n).toLocaleString("en-US");
+  const rows = [{ name: "Everyone", hold: 0, runs: base }, ...tiers.map((t, i) => ({ name: "Tier " + (i + 1), hold: t.hold, runs: t.runs }))];
+  const mine = me?.holder?.tier ?? -1;
+  el.innerHTML = `<div class="tiers">${rows.map((r, i) => `<div class="tier ${i === mine ? "mine" : ""}"><em>${r.name}${i === mine ? " · you" : ""}</em><b>${fmt(r.runs)}</b><span>runs a day</span><i>${r.hold ? "hold " + fmt(r.hold) + "+ SEALIX" : "no token needed"}</i></div>`).join("")}</div>` +
+    (me ? `<div class="hstat"><span>Your wallet holds <b>${me.holder?.balance === null || me.holder?.balance === undefined ? "unknown (chain not reachable)" : fmt(me.holder.balance) + " SEALIX"}</b></span><span>Today: <b>${me.runs_left} of ${me.daily_free_runs}</b> runs left</span>${me.holder?.next_tier ? `<span>Next: hold ${fmt(me.holder.next_tier.hold)} for ${fmt(me.holder.next_tier.runs)} a day</span>` : `<span>You're on the top tier.</span>`}</div>` : `<p class="note" style="margin-top:14px">Sign in to see your balance and tier.</p>`);
+}
 
 // ---------- wiring ----------
 function wire(root) {
@@ -284,7 +294,7 @@ function wire(root) {
   root.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openRun(b.dataset.open)));
 }
 export function initApp() {
-  $("side").innerHTML = VIEWS.map(([g, vs]) => `<div class="sg"><em>${g}</em>${vs.map(([v, n]) => `<button data-v="${v}">${n}${v === "holder" ? '<i class="soon">token live</i>' : ""}</button>`).join("")}</div>`).join("");
+  $("side").innerHTML = VIEWS.map(([g, vs]) => `<div class="sg"><em>${g}</em>${vs.map(([v, n]) => `<button data-v="${v}">${n}${v === "holder" ? '<i class="soon">perks live</i>' : ""}</button>`).join("")}</div>`).join("");
   $("side").querySelectorAll("button").forEach((b) => (b.onclick = () => show(b.dataset.v)));
   $("kinds").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="kind" data-k="${k}"><b>${esc(t.name)}</b><span>${esc(t.tag)}</span></button>`).join("");
   document.querySelectorAll(".kind").forEach((b) => (b.onclick = () => pickKind(b.dataset.k)));

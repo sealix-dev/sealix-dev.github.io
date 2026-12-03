@@ -12,13 +12,13 @@ const short = (a, x = 6, y = 4) => (a ? String(a).slice(0, x) + "…" + String(a
 const mname = (id) => String(id || "").split("/").pop();
 const when = (s) => new Date(s * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
 
-const MODELS = [["deepseek/deepseek-v4-flash-0731", "DeepSeek V4 Flash · fast, long files"], ["qwen/qwen3.8-27b", "Qwen 3.8 27B · balanced"], ["z-ai/glm-5.3", "GLM 5.3 · deep thinking, slower"]];
+const MODELS = [["deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash · fast"], ["qwen/qwen3.8-27b", "Qwen 3.8 27B · balanced"], ["z-ai/glm-5.3", "GLM 5.3 · deep thinking, slower"]];
 const TEMPLATES = {
-  review: { name: "Code review", tag: "code", model: "deepseek/deepseek-v4-flash-0731", desc: "Bugs first, then risks, then small fixes.", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
-  audit: { name: "Contract audit", tag: "solidity", model: "deepseek/deepseek-v4-flash-0731", desc: "Findings by severity, each with an exploit path and a fix.", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
-  doc: { name: "Document brief", tag: "docs", model: "deepseek/deepseek-v4-flash-0731", desc: "Summary, key numbers, red flags, open questions.", sys: "You are an analyst working inside a sealed enclave. Read the document you are given and return: a five-line summary, the key numbers, the risks or red flags, and open questions. Quote exact figures." },
-  pitch: { name: "Pitch review", tag: "founders", model: "deepseek/deepseek-v4-flash-0731", desc: "How an investor would read your deck, and what to fix.", sys: "You are an experienced investor working inside a sealed enclave. Read the pitch or deck text you are given. Say what is strong, what an investor will doubt, which numbers are missing, and the five changes that matter most." },
-  tokenomics: { name: "Tokenomics check", tag: "crypto", model: "deepseek/deepseek-v4-flash-0731", desc: "Supply, unlocks and fees, checked for traps.", sys: "You are a token-design reviewer working inside a sealed enclave. Review the tokenomics you are given: supply, allocations, vesting and unlocks, fees and taxes, and who can change what. Point out sell pressure, hidden control and anything that would worry a buyer." },
+  review: { name: "Code review", tag: "code", model: "deepseek/deepseek-v4.1-flash-1017", desc: "Bugs first, then risks, then small fixes.", sys: "You are a careful senior engineer working inside a sealed enclave. Review the code you are given. List real bugs first, each with the line or function, why it is wrong and a fix. Then risks, then small improvements. Be specific and brief." },
+  audit: { name: "Contract audit", tag: "solidity", model: "deepseek/deepseek-v4.1-flash-1017", desc: "Findings by severity, each with an exploit path and a fix.", sys: "You are a smart-contract auditor working inside a sealed enclave. Audit the Solidity you are given. For each finding give severity (critical, high, medium, low), the function, how it can be exploited step by step, and a fix. Do not invent issues; say so if the code looks safe." },
+  doc: { name: "Document brief", tag: "docs", model: "deepseek/deepseek-v4.1-flash-1017", desc: "Summary, key numbers, red flags, open questions.", sys: "You are an analyst working inside a sealed enclave. Read the document you are given and return: a five-line summary, the key numbers, the risks or red flags, and open questions. Quote exact figures." },
+  pitch: { name: "Pitch review", tag: "founders", model: "deepseek/deepseek-v4.1-flash-1017", desc: "How an investor would read your deck, and what to fix.", sys: "You are an experienced investor working inside a sealed enclave. Read the pitch or deck text you are given. Say what is strong, what an investor will doubt, which numbers are missing, and the five changes that matter most." },
+  tokenomics: { name: "Tokenomics check", tag: "crypto", model: "deepseek/deepseek-v4.1-flash-1017", desc: "Supply, unlocks and fees, checked for traps.", sys: "You are a token-design reviewer working inside a sealed enclave. Review the tokenomics you are given: supply, allocations, vesting and unlocks, fees and taxes, and who can change what. Point out sell pressure, hidden control and anything that would worry a buyer." },
   hr: { name: "People data", tag: "hr", model: "qwen/qwen3.8-27b", desc: "Salary bands, reviews or survey answers, summarised privately.", sys: "You are a people-analytics assistant working inside a sealed enclave. Summarise the HR data you are given: patterns, outliers and fairness concerns. Never repeat personal identifiers in your answer." },
   incident: { name: "Incident notes", tag: "security", model: "qwen/qwen3.8-27b", desc: "Logs or notes turned into a timeline and next steps.", sys: "You are an incident responder working inside a sealed enclave. From the logs or notes you are given, build a timeline, the likely root cause, what was exposed, and the next steps in order." },
   ask: { name: "Anything", tag: "general", model: "qwen/qwen3.8-27b", desc: "A private question nobody else will see.", sys: "You are a helpful assistant working inside a sealed enclave. Nobody but the user can read this conversation. Answer clearly." },
@@ -136,8 +136,12 @@ async function startRun() {
     let full = "", buf = "", ans = { content: "", reasoning: "", finish: "" }, opened = false;
     const show = () => ($("answer").textContent = ans.content || (ans.reasoning ? "Thinking…\n\n" + ans.reasoning.slice(-1500) : "Waiting for the first words…"));
     show();
+    let last = Date.now(), quiet = null;
+    const watch = setInterval(() => { if (Date.now() - last > 150000) { quiet = true; reader.cancel().catch(() => {}); } }, 3000);
+    try {
     for (;;) {
       const { value, done } = await reader.read();
+      last = Date.now();
       if (done) break;
       const piece = dec.decode(value, { stream: true }); full += piece; buf += piece;
       const lines = buf.split(/\r?\n/); buf = lines.pop();
@@ -152,6 +156,8 @@ async function startRun() {
         show();
       }
     }
+    } finally { clearInterval(watch); }
+    if (quiet && !ans.content && !ans.reasoning) throw new Error("this model is slow inside the enclave right now and sent nothing for 2.5 minutes. Pick another model and run again.");
     full += dec.decode();
     if (!opened) steps(++i);
     $("answer").textContent = answerText(ans);

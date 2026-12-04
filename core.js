@@ -2,7 +2,7 @@
 (() => {
   const BRAND = "SEALIX";
   const ROOT = document.documentElement.dataset.root || "./";
-  const PAGES = [["how", "How it works"], ["seal", "Seal"], ["verify", "Verify"], ["docs", "Docs"]];
+  const PAGES = [["how", "How it works"], ["seal", "Seal"], ["verify", "Verify"], ["ledger", "Ledger"], ["docs", "Docs"]];
   const SPA = !!window.CL_SPA, href = (s) => (SPA ? "#" + (s || "home") : ROOT + (s ? s + "/" : ""));
   const here = document.body.dataset.page || "";
   const nav = document.createElement("nav");

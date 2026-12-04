@@ -1,0 +1,23 @@
+<!doctype html><html lang="en" data-root="../" data-api="https://sealix-gateway.sealix-dev.workers.dev"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger · Sealix</title><meta name="description" content="Every Sealix run anchored on Robinhood Chain, counted from the chain itself. Only receipt hashes, never tasks or answers."><meta name="theme-color" content="#0b0907">
+<link rel="canonical" href="https://sealix.dev/ledger/"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sealix"><meta property="og:url" content="https://sealix.dev/ledger/"><meta property="og:title" content="Ledger · Sealix"><meta property="og:description" content="Every Sealix run anchored on Robinhood Chain, counted from the chain itself. Only receipt hashes, never tasks or answers."><meta property="og:image" content="https://sealix.dev/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Ledger · Sealix"><meta name="twitter:description" content="Every Sealix run anchored on Robinhood Chain, counted from the chain itself. Only receipt hashes, never tasks or answers."><meta name="twitter:image" content="https://sealix.dev/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base.css"><link rel="me" href="https://github.com/sealix-dev/sealix"><link rel="me" href="https://x.com/sealix_dev"><link rel="help" href="https://sealix.dev/docs/"></head><body data-page="ledger">
+<main>
+<header class="pghead"><div class="wrap"><div class="k rv">Run Ledger</div><h1 class="split">Every sealed run, <em>on the record.</em></h1>
+<p class="lede rv">When someone anchors a run, the SHA-256 of its receipt goes on Robinhood Chain. This page reads the chain directly from your browser and lists every anchor. The tasks and answers stay sealed: only hashes are public.</p></div></header>
+<section style="padding-top:0"><div class="wrap two">
+<div class="panel rv"><div class="ph"><span>From the chain</span><span id="lgState">reading…</span></div>
+<div class="lgstats"><div><b id="lgRuns">…</b><span>runs anchored</span></div><div><b id="lgWallets">…</b><span>wallets</span></div><div><b id="lgBlock">…</b><span>latest block read</span></div></div></div>
+<div class="panel rv"><div class="ph"><span>How an anchor works</span></div><div style="padding:20px 24px;color:var(--mute);font-size:15px">
+<p style="margin-top:0">The receipt is hashed in your browser. Your wallet sends <b style="color:var(--ink);font-weight:500">0 SEALIX</b> to an address made from that hash, with the hash attached. Simulated first, nothing to approve, network fee only.</p>
+<p style="margin-bottom:0">Anyone holding the receipt can check it on the Verify page: the anchor is found from the hash alone.</p></div></div>
+</div></section>
+<section style="padding-top:0"><div class="wrap"><div class="panel rv"><div class="ph"><span>Anchors · newest first</span><span id="lgCount"></span></div><div id="lgList"><div class="empty">Reading Robinhood Chain…</div></div></div></div></section>
+</main>
+<footer class="sfoot-static"><div class="wrap"><span>SEALIX · sealed agent runs · enclave by Phala Confidential AI, Intel TDX · $SEALIX <span class="mono">0xc13c87de2bbf3f4ef4c44e57446f76046bf536a5</span></span>
+<span><a href="https://github.com/sealix-dev/sealix" rel="me">Source code on GitHub</a> · <a href="../docs/">Docs</a> · <a href="../verify/">Verify</a> · <a href="../ledger/">Ledger</a> · <a href="https://x.com/sealix_dev" rel="me">X @sealix_dev</a></span></div></footer>
+<script src="../core.js"></script><script type="module" src="../ledger.js"></script>
+</body></html>

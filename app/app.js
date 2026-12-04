@@ -2,6 +2,7 @@
 // make API keys for your own agents, and watch the enclave, the GPU network and the model catalog live.
 import { x25519, ed25519 } from "https://cdn.jsdelivr.net/npm/@noble/curves@1.4.0/ed25519/+esm";
 import * as A from "../aci.js";
+import * as X from "../anchor.js";
 
 const API = document.documentElement.dataset.api || "";
 const $ = (id) => document.getElementById(id);
@@ -194,9 +195,31 @@ async function startRun() {
     if (!rc) throw new Error("the answer is here, but the receipt is not ready yet. Open it later from Receipts.");
     $("rcChecks").innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, run.plainBody, full));
     $("rcDl").onclick = () => download(`receipt-${id}.json`, JSON.stringify(rc, null, 2));
+    $("rcAnchor").onclick = () => anchorRun(rc, $("rcChecks"), $("rcAnchor"));
     steps(STEPS.length); refreshMe();
   } catch (e) { steps(i, true); $("answer").textContent = "Stopped: " + (e.message || e); }
   finally { $("runBtn").disabled = false; }
+}
+
+// ---------- run ledger: anchor a receipt on Robinhood Chain ----------
+const ancLi = (ok, label, detail) => `<li class="done anc ${ok === null ? "info" : ok ? "ok" : "bad"}"><span class="ic">${ok === null ? "·" : ok ? "✓" : "✗"}</span><div><b>${esc(label)}</b><small>${esc(detail)}</small></div></li>`;
+function ancPut(out, html) { const old = out.querySelector(".anc"); if (old) old.outerHTML = html; else out.insertAdjacentHTML("beforeend", html); }
+async function anchorRun(rc, out, btn) {
+  if (btn.dataset.busy) return; btn.dataset.busy = "1";
+  try {
+    ancPut(out, ancLi(null, "Looking for an existing anchor", "reading Robinhood Chain"));
+    const f = await X.find(rc);
+    if (f.tx) { ancPut(out, ancLi(true, "Already anchored on Robinhood Chain", `block ${f.block.toLocaleString("en-US")} · ${X.fmtTime(f.time)} · tx ${short(f.tx, 10, 6)}`)); return; }
+    ancPut(out, ancLi(null, "Simulating the anchor", "a 0 SEALIX transfer that carries only the receipt's hash"));
+    const p = await X.prepare(rc);
+    ancPut(out, ancLi(null, "Simulation passed. Confirm in your wallet", "0 SEALIX moves, nothing to approve, network fee only"));
+    const tx = await X.send(p);
+    ancPut(out, ancLi(null, "Sent. Waiting for a block", short(tx, 10, 6)));
+    const r = await X.waitReceipt(tx);
+    if (r.status !== "0x1") throw new Error("The transaction failed on chain.");
+    ancPut(out, ancLi(true, "Anchored on Robinhood Chain", `block ${parseInt(r.blockNumber, 16).toLocaleString("en-US")} · tx ${short(tx, 10, 6)} · listed on the Ledger page`));
+  } catch (e) { ancPut(out, ancLi(false, "Not anchored", e.message || "Cancelled.")); }
+  finally { delete btn.dataset.busy; }
 }
 
 // ---------- runs + receipts ----------
@@ -221,8 +244,9 @@ async function receipts() {
   try {
     const j = await (await api("/v1/runs")).json(), rs = (j.runs || []).filter((r) => r.receipt_id);
     if (!rs.length) { el.innerHTML = '<div class="empty">No receipts yet. Every finished run adds one here.</div>'; return; }
-    el.innerHTML = rs.map((r) => `<div class="rcrow"><span class="mono">${esc(r.receipt_id)}</span><span>${esc(mname(r.model))}</span><span class="mono">${when(r.at)}</span><span><button class="btn sm" data-check="${esc(r.id)}">Check</button> <button class="btn sm" data-dl="${esc(r.id)}">Download</button></span><ul class="checks" id="rc-${esc(r.id)}"></ul></div>`).join("");
+    el.innerHTML = rs.map((r) => `<div class="rcrow"><span class="mono">${esc(r.receipt_id)}</span><span>${esc(mname(r.model))}</span><span class="mono">${when(r.at)}</span><span><button class="btn sm" data-check="${esc(r.id)}">Check</button> <button class="btn sm" data-dl="${esc(r.id)}">Download</button> <button class="btn sm" data-anc="${esc(r.id)}">Anchor</button></span><ul class="checks" id="rc-${esc(r.id)}"></ul></div>`).join("");
     el.querySelectorAll("[data-check]").forEach((b) => (b.onclick = async () => { const id = b.dataset.check, out = $("rc-" + id); out.innerHTML = '<li class="done info"><span class="ic">…</span><div><b>Checking</b></div></li>'; const [rc, rec] = await Promise.all([api(`/v1/runs/${id}/receipt`).then((r) => r.json()), api("/v1/runs/" + id).then((r) => r.json())]); await proof(); out.innerHTML = checksHtml(await A.checkReceipt(noble, rc, S.att.report, null, rec.response)); }));
+    el.querySelectorAll("[data-anc]").forEach((b) => (b.onclick = async () => { const id = b.dataset.anc; const rc = await (await api(`/v1/runs/${id}/receipt`)).json(); anchorRun(rc, $("rc-" + id), b); }));
     el.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const rc = await (await api(`/v1/runs/${b.dataset.dl}/receipt`)).json(); download(`receipt-${b.dataset.dl}.json`, JSON.stringify(rc, null, 2)); }));
   } catch { el.innerHTML = '<div class="empty">Could not load receipts.</div>'; }
 }

@@ -1,6 +1,7 @@
 // Live parts of each page: enclave status, the seal demo, the proof checklist, the receipt checker.
 import { x25519, ed25519 } from "https://cdn.jsdelivr.net/npm/@noble/curves@1.4.0/ed25519/+esm";
 import * as A from "./aci.js";
+import * as X from "./anchor.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -85,6 +86,11 @@ if (rb) rb.onclick = async () => {
     const sent = $("rcSent").value || null, got = $("rcGot").value || null;
     const cs = await A.checkReceipt({ ed25519 }, rc, att.report, sent, got);
     outEl.innerHTML = cs.map((c) => `<li class="done ${c.ok ? "ok" : "bad"}"><span class="ic">${c.ok ? "✓" : "✗"}</span><div><b>${esc(c.label)}</b><small>${esc(c.detail)}</small></div></li>`).join("");
+    outEl.insertAdjacentHTML("beforeend", '<li class="done info" id="rcAnc"><span class="ic">…</span><div><b>Looking for an on-chain anchor</b><small>reading Robinhood Chain</small></div></li>');
+    X.find(rc).then((f) => { const el = $("rcAnc"); if (!el) return; el.outerHTML = f.tx
+      ? `<li class="done ok"><span class="ic">✓</span><div><b>Anchored on Robinhood Chain</b><small>block ${f.block.toLocaleString("en-US")} · ${esc(X.fmtTime(f.time))} · by ${esc(f.from)} · tx ${esc(f.tx)}</small></div></li>`
+      : '<li class="done info"><span class="ic">·</span><div><b>Not anchored on chain</b><small>The owner can anchor it from Receipts in the app. Only its hash would go on chain.</small></div></li>'; })
+      .catch((e) => { const el = $("rcAnc"); if (el) el.outerHTML = `<li class="done info"><span class="ic">·</span><div><b>Could not read the chain</b><small>${esc(e.message)}</small></div></li>`; });
   } catch (e) { outEl.innerHTML = `<li class="done bad"><span class="ic">✗</span><div><b>That is not a receipt we can read</b><small>${esc(e.message)}</small></div></li>`; }
 };
 

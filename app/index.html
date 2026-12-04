@@ -28,7 +28,7 @@ function withdraw(uint256 amount) external {
 <div class="runbar"><select id="model" class="field" style="max-width:320px"></select><button class="btn p" id="runBtn">Seal and run</button></div></div>
 <div><div class="panel"><div class="ph"><span>Progress</span></div><ul class="checks" id="steps"><li class="done info"><span class="ic">·</span><div><b>Waiting for a task</b><small>the enclave is checked before anything is sent</small></div></li></ul></div>
 <div class="panel" id="result" hidden style="margin-top:20px"><div class="ph"><span>Answer · opened in this tab</span><span class="copy" id="cp-answer" data-l="copy">copy</span></div><div class="answer" id="answer"></div>
-<div class="ph" style="border-top:1px solid var(--line)"><span>Receipt</span><span class="copy" id="rcDl">download</span></div><ul class="checks" id="rcChecks"></ul></div></div></div></div>
+<div class="ph" style="border-top:1px solid var(--line)"><span>Receipt</span><span><span class="copy" id="rcAnchor">anchor on chain</span> &nbsp;·&nbsp; <span class="copy" id="rcDl">download</span></span></div><ul class="checks" id="rcChecks"></ul></div></div></div></div>
 
 <div class="appview" id="v-runs" hidden><div class="ah"><div class="k">Work</div><h1>My runs</h1><p class="note">Answers are sealed to a key in this browser, so only this browser can open them.</p></div>
 <div class="panel"><div id="runs"></div></div>
@@ -77,6 +77,6 @@ X-E2EE-Nonce, X-E2EE-Timestamp
 </div></div></section>
 </main>
 <footer class="sfoot-static"><div class="wrap"><span>SEALIX · sealed agent runs · enclave by Phala Confidential AI, Intel TDX · $SEALIX <span class="mono">0xc13c87de2bbf3f4ef4c44e57446f76046bf536a5</span></span>
-<span><a href="https://github.com/sealix-dev/sealix" rel="me">Source code on GitHub</a> · <a href="../docs/">Docs</a> · <a href="../verify/">Verify</a> · <a href="https://x.com/sealix_dev" rel="me">X @sealix_dev</a></span></div></footer>
+<span><a href="https://github.com/sealix-dev/sealix" rel="me">Source code on GitHub</a> · <a href="../docs/">Docs</a> · <a href="../verify/">Verify</a> · <a href="../ledger/">Ledger</a> · <a href="https://x.com/sealix_dev" rel="me">X @sealix_dev</a></span></div></footer>
 <script src="../core.js"></script><script type="module" src="../app/app.js"></script>
 </body></html>
